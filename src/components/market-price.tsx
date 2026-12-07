@@ -4,10 +4,12 @@ import {
   type MarketEstimate,
   type Verdict,
   comparablesHref,
-  getMarketEstimate,
+  getMarketComparison,
+  mileageFactor,
   verdict as verdictOf,
   verdictLabel,
 } from "@/lib/market-price";
+import { type BandPoint, MarketScatter } from "./market-scatter";
 
 const verdictStyle: Record<Verdict, string> = {
   good: "bg-emerald-600 text-white",
@@ -70,10 +72,20 @@ export async function MarketPriceBox({
   car: { id: string; brands: { slug: string }; model: string; year: number; mileage: number; price: number };
 }) {
   const q = { brandSlug: car.brands.slug, model: car.model, year: car.year, mileage: car.mileage, excludeId: car.id };
-  const e = await getMarketEstimate(q);
-  if (!e) return null;
+  const cmp = await getMarketComparison({ ...q, price: car.price });
+  if (!cmp) return null;
+  const { estimate: e, points, cheaperThan } = cmp;
   const v = verdictOf(car.price, e);
   const diff = car.price - e.mid;
+
+  // The normal range for a car of this year, slid along the mileage axis.
+  const maxKm = Math.max(car.mileage, ...points.map((p) => p.mileage)) * 1.05;
+  const band: BandPoint[] = Array.from({ length: 25 }, (_, i) => {
+    const km = (maxKm * i) / 24;
+    const f = mileageFactor(car.mileage, km);
+    return { km, low: e.low * f, mid: e.mid * f, high: e.high * f };
+  });
+  const pct = Math.round(cheaperThan * 100);
 
   return (
     <section className="rounded-3xl border border-ln bg-card p-5">
@@ -81,23 +93,36 @@ export async function MarketPriceBox({
         <h2 className="font-semibold">ราคาเทียบตลาด</h2>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${verdictStyle[v]}`}>{verdictLabel[v]}</span>
       </div>
-      <p className="mt-2 text-sm text-tx">
-        รถรุ่นนี้ในสภาพใกล้เคียงกันมักขายอยู่ที่{" "}
-        <span className="font-semibold">
-          {formatPrice(e.low)} – {formatPrice(e.high)}
-        </span>
-        {Math.abs(diff) >= 1000 && (
-          <>
-            {" "}
-            · คันนี้{diff < 0 ? "ถูกกว่า" : "แพงกว่า"}ราคากลาง{" "}
-            <span className={`font-semibold ${diff < 0 ? "text-emerald-700 dark:text-emerald-400" : ""}`}>
-              ฿{formatNumber(Math.abs(diff))}
-            </span>
-          </>
-        )}
-      </p>
-      <MarketBar estimate={e} price={car.price} />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-mu">
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div className="rounded-2xl bg-sf px-4 py-3 text-center sm:min-w-36">
+          <p className="font-display text-3xl font-bold text-tx tabular-nums">{pct}%</p>
+          <p className="text-xs text-mu">ถูกกว่ารถที่เทียบ</p>
+        </div>
+        <p className="text-sm text-tx">
+          รถรุ่นนี้ในสภาพใกล้เคียงกันมักขายอยู่ที่{" "}
+          <span className="font-semibold">
+            {formatPrice(e.low)} – {formatPrice(e.high)}
+          </span>
+          {Math.abs(diff) >= 1000 && (
+            <>
+              {" "}
+              · คันนี้{diff < 0 ? "ถูกกว่า" : "แพงกว่า"}ราคากลาง{" "}
+              <span className={`font-semibold ${diff < 0 ? "text-emerald-700 dark:text-emerald-400" : ""}`}>
+                ฿{formatNumber(Math.abs(diff))}
+              </span>
+            </>
+          )}
+        </p>
+      </div>
+
+      <MarketScatter
+        points={points.map((p) => ({ ...p, sold: p.status === "sold" }))}
+        band={band}
+        target={{ price: car.price, mileage: car.mileage, year: car.year }}
+      />
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-mu">
         <span>{comparablesNote(e)}</span>
         <Link href={comparablesHref(q, e)} className="font-semibold text-ac2 hover:underline dark:text-ac">
           ดูคันที่ใกล้เคียง →

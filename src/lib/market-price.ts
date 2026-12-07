@@ -57,19 +57,31 @@ function quantile(sorted: number[], q: number) {
 /** A comparable car's price, as if it were the target's year and mileage. */
 export function adjustedPrice(c: Pick<Comparable, "year" | "price" | "mileage">, t: Target) {
   let p = c.price * (1 + DEPRECIATION_PER_YEAR) ** (t.year - c.year);
-  if (t.mileage != null) {
-    const km = ((c.mileage - t.mileage) / 10_000) * PER_10K_KM;
-    p *= 1 + Math.max(-MAX_KM_ADJUST, Math.min(MAX_KM_ADJUST, km));
-  }
+  if (t.mileage != null) p *= mileageFactor(c.mileage, t.mileage);
   return p;
+}
+
+/** The same-model cars an estimate is based on: the narrowest year span with enough of them. */
+export function pickComparables(comparables: Comparable[], t: Target) {
+  const pool = comparables.filter((c) => c.id !== t.excludeId && c.price > 0);
+  for (const span of YEAR_SPANS) {
+    const near = pool.filter((c) => Math.abs(c.year - t.year) <= span).slice(0, MAX_COMPARABLES);
+    if (near.length >= MIN_COMPARABLES) return { near, span };
+  }
+  return null;
+}
+
+/** Price multiplier for a car of the same year with `km` on the clock instead of `fromKm`. */
+export function mileageFactor(fromKm: number, km: number) {
+  const d = ((fromKm - km) / 10_000) * PER_10K_KM;
+  return 1 + Math.max(-MAX_KM_ADJUST, Math.min(MAX_KM_ADJUST, d));
 }
 
 /** Pure estimate from a list of same-model cars (any years); null when there are too few. */
 export function estimate(comparables: Comparable[], t: Target): MarketEstimate | null {
-  const pool = comparables.filter((c) => c.id !== t.excludeId && c.price > 0);
-  for (const span of YEAR_SPANS) {
-    const near = pool.filter((c) => Math.abs(c.year - t.year) <= span).slice(0, MAX_COMPARABLES);
-    if (near.length < MIN_COMPARABLES) continue;
+  const picked = pickComparables(comparables, t);
+  if (picked) {
+    const { near, span } = picked;
     const prices = near.map((c) => adjustedPrice(c, t)).sort((a, b) => a - b);
     return {
       count: near.length,
@@ -135,6 +147,30 @@ export async function getMarketEstimate(q: MarketQuery) {
     rows.filter((r) => slugify(r.model) === model),
     q,
   );
+}
+
+export type MarketPoint = Pick<Comparable, "id" | "year" | "mileage" | "price" | "status">;
+export type MarketComparison = {
+  estimate: MarketEstimate;
+  points: MarketPoint[];
+  /** Share of the comparable cars whose adjusted price is above this price (0–1). */
+  cheaperThan: number;
+};
+
+/** Estimate plus the cars behind it, for the scatter chart on a listing. */
+export async function getMarketComparison(q: MarketQuery & { price: number }): Promise<MarketComparison | null> {
+  const model = slugify(q.model);
+  if (!q.brandSlug || !model || !q.year) return null;
+  const rows = (await fetchRows([q.brandSlug], [q.year, q.year])).filter((r) => slugify(r.model) === model);
+  const e = estimate(rows, q);
+  const picked = pickComparables(rows, q);
+  if (!e || !picked) return null;
+  const above = picked.near.filter((c) => adjustedPrice(c, q) > q.price).length;
+  return {
+    estimate: e,
+    points: picked.near.map(({ id, year, mileage, price, status }) => ({ id, year, mileage, price, status })),
+    cheaperThan: above / picked.near.length,
+  };
 }
 
 /** Verdicts for a page of cards in one query: only cars with enough comparables get one. */
