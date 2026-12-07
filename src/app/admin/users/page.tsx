@@ -1,0 +1,169 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { requireAdmin } from "@/lib/admin";
+import { formatNumber } from "@/lib/format";
+import { banUser, unbanUser } from "../actions";
+import { Badge, Empty, dateTime } from "../parts";
+import { ActionButton } from "../ui";
+
+export const metadata: Metadata = { title: "ผู้ใช้" };
+
+const FILTERS = [
+  { value: "all", label: "ทั้งหมด" },
+  { value: "banned", label: "ถูกระงับ" },
+];
+const LIMIT = 100;
+
+type UserRow = {
+  id: string;
+  display_name: string | null;
+  phone: string | null;
+  line_id: string | null;
+  province: string | null;
+  role: "user" | "dealer" | "admin";
+  banned_at: string | null;
+  banned_reason: string | null;
+  created_at: string;
+  cars: { count: number }[];
+};
+
+const roleLabel = { user: "สมาชิก", dealer: "เต็นท์รถ", admin: "แอดมิน" };
+
+export default function AdminUsersPage({ searchParams }: PageProps<"/admin/users">) {
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <h1 className="text-2xl font-bold text-tx">ผู้ใช้</h1>
+      <p className="mt-1 text-mu">ระงับบัญชีจะซ่อนประกาศทั้งหมดของผู้ใช้นั้นและห้ามลงประกาศใหม่</p>
+      <Suspense fallback={<div className="mt-6 h-96 animate-pulse rounded-3xl bg-sf" />}>
+        <UserList searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function UserList({ searchParams }: { searchParams: PageProps<"/admin/users">["searchParams"] }) {
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
+  const filter = sp.filter === "banned" ? "banned" : "all";
+  const { supabase, user: me } = await requireAdmin("/admin/users");
+
+  let query = supabase
+    .from("profiles")
+    .select(
+      "id, display_name, phone, line_id, province, role, banned_at, banned_reason, created_at, cars!cars_seller_id_fkey(count)",
+      { count: "exact" },
+    )
+    .order("created_at", { ascending: false })
+    .limit(LIMIT);
+  if (filter === "banned") query = query.not("banned_at", "is", null);
+  const safe = q.replace(/[,()*%\\]/g, " ").trim();
+  if (safe) query = query.or(`display_name.ilike.%${safe}%,phone.ilike.%${safe}%,line_id.ilike.%${safe}%`);
+
+  const { data, count, error } = await query;
+  if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+  const users = (data ?? []) as unknown as UserRow[];
+
+  const href = (f: string) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    if (f !== "all") p.set("filter", f);
+    const s = p.toString();
+    return s ? `/admin/users?${s}` : "/admin/users";
+  };
+
+  return (
+    <>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-2">
+          {FILTERS.map((f) => (
+            <Link key={f.value} href={href(f.value)} className={`chip rounded-full px-4 py-1.5 text-sm font-semibold ${f.value === filter ? "on" : ""}`}>
+              {f.label}
+            </Link>
+          ))}
+        </div>
+        <form action="/admin/users" className="flex gap-2">
+          {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="ชื่อ เบอร์โทร หรือ LINE"
+            aria-label="ค้นหาผู้ใช้"
+            className="w-56 rounded-full border-[1.5px] border-ln bg-card px-4 py-2 text-sm text-tx focus:border-ac focus:outline-none"
+          />
+          <button type="submit" className="btn rounded-full bg-ac px-4 py-2 text-sm font-semibold text-on">
+            ค้นหา
+          </button>
+        </form>
+      </div>
+
+      <p className="mt-4 text-sm text-mu">พบ {formatNumber(count ?? 0)} คน</p>
+
+      <ul className="mt-3 space-y-3">
+        {users.length === 0 && <Empty>ไม่พบผู้ใช้</Empty>}
+        {users.map((u) => {
+          const name = u.display_name ?? "ไม่ระบุชื่อ";
+          const carCount = u.cars?.[0]?.count ?? 0;
+          const canBan = u.id !== me.id && u.role !== "admin";
+          return (
+            <li key={u.id} className="flex flex-col gap-4 rounded-3xl border border-ln bg-card p-4 md:flex-row md:items-center">
+              <div
+                className={`flex size-12 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold ${
+                  u.banned_at ? "bg-red-500/15 text-red-600" : "bg-sf text-ac2"
+                }`}
+              >
+                {name.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href={`/sellers/${u.id}`} target="_blank" className="truncate font-semibold text-tx hover:text-ac2">
+                    {name} ↗
+                  </Link>
+                  <Badge tone={u.role === "admin" ? "accent" : "muted"}>{roleLabel[u.role]}</Badge>
+                  {u.id === me.id && <Badge>คุณ</Badge>}
+                  {u.banned_at && <Badge tone="danger">ถูกระงับ · {u.banned_reason}</Badge>}
+                </div>
+                <p className="mt-0.5 text-sm text-mu">
+                  {[u.province, u.phone, u.line_id && `LINE ${u.line_id}`].filter(Boolean).join(" · ") || "ไม่มีข้อมูลติดต่อ"}
+                </p>
+                <p className="text-xs text-mu">
+                  สมัครเมื่อ {dateTime.format(new Date(u.created_at))} ·{" "}
+                  <Link href={`/admin/cars?seller=${u.id}`} className="hover:text-ac2">
+                    {formatNumber(carCount)} ประกาศ
+                  </Link>
+                </p>
+              </div>
+              {canBan && (
+                <div className="flex items-center gap-2">
+                  {u.banned_at ? (
+                    <form action={unbanUser.bind(null, u.id)}>
+                      <ActionButton tone="accent" confirmText={`ยกเลิกการระงับ ${name}? ประกาศที่ถูกซ่อนเพราะการระงับจะกลับมาแสดง`}>
+                        ยกเลิกระงับ
+                      </ActionButton>
+                    </form>
+                  ) : (
+                    <form action={banUser.bind(null, u.id)} className="flex items-center gap-1.5">
+                      <select
+                        name="reason"
+                        aria-label="เหตุผลที่ระงับ"
+                        className="rounded-full border-[1.5px] border-ln bg-card px-3 py-1.5 text-xs text-tx focus:border-ac focus:outline-none"
+                      >
+                        <option>มิจฉาชีพ / หลอกลวงผู้ซื้อ</option>
+                        <option>ลงประกาศเท็จซ้ำหลายครั้ง</option>
+                        <option>สแปม</option>
+                        <option>ละเมิดกฎการใช้งาน</option>
+                      </select>
+                      <ActionButton tone="danger" confirmText={`ระงับบัญชี ${name}? ประกาศทั้งหมดของผู้ใช้นี้จะถูกซ่อน`}>
+                        ระงับบัญชี
+                      </ActionButton>
+                    </form>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}

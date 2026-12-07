@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BannedNotice } from "@/components/banned-notice";
 import { CarForm, type CarFormInitial } from "@/components/car-form";
 import { requireUser } from "@/lib/auth";
 import { getBrands } from "@/lib/cars";
@@ -38,10 +39,12 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
       .eq("id", id)
       .eq("seller_id", user.id)
       .maybeSingle(),
-    supabase.from("profiles").select("display_name, phone, line_id").eq("id", user.id).maybeSingle(),
+    // "*" includes banned_at once the moderation migration is applied.
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
   ]);
 
   if (!carRes.data) notFound();
+  if (profileRes.data?.banned_at) return <BannedNotice reason={profileRes.data.banned_reason} />;
 
   return (
     <CarForm

@@ -39,13 +39,14 @@ async function MyCarList() {
   const { data, error } = await supabase
     .from("cars")
     .select(
-      "id, model, sub_model, year, price, mileage, status, view_count, created_at, brands(name, slug), car_images(storage_path, sort_order)",
+      // "*" also returns hidden_at / hidden_reason once the moderation migration is applied.
+      "*, brands(name, slug), car_images(storage_path, sort_order)",
     )
     .eq("seller_id", user.id)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
 
-  const cars = (data ?? []) as unknown as Car[];
+  const cars = (data ?? []) as unknown as (Car & { hidden_at?: string | null; hidden_reason?: string | null })[];
 
   if (cars.length === 0) {
     return (
@@ -83,6 +84,11 @@ async function MyCarList() {
               <p className="text-sm text-mu">
                 {formatPrice(car.price)} · {formatMileage(car.mileage)}
               </p>
+              {car.hidden_at && (
+                <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                  ประกาศนี้ถูกซ่อนโดยทีมงาน: {car.hidden_reason ?? "ไม่เป็นไปตามกฎ"} — ผู้ซื้อจะมองไม่เห็นจนกว่าทีมงานจะตรวจสอบอีกครั้ง
+                </p>
+              )}
 
               <div className="mt-3 flex flex-wrap items-center gap-1">
                 {(["active", "reserved", "sold"] as const)

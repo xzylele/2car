@@ -1,9 +1,15 @@
-import { MyTabs } from "./my-tabs";
+import { TabNav } from "@/components/tab-nav";
+
+const TABS = [
+  { href: "/my/cars", label: "ประกาศของฉัน" },
+  { href: "/my/favorites", label: "รถที่ชอบ" },
+  { href: "/my/profile", label: "โปรไฟล์" },
+];
 
 export default function MyLayout({ children }: LayoutProps<"/my">) {
   return (
     <>
-      <MyTabs />
+      <TabNav tabs={TABS} label="เมนูบัญชี" />
       {children}
     </>
   );

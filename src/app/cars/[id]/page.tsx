@@ -8,6 +8,7 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { ShareButtons } from "@/components/share-buttons";
 import { ChatIcon, PhoneIcon } from "@/components/icons";
 import { LoanCalculator } from "@/components/loan-calculator";
+import { ReportButton } from "@/components/report-button";
 import {
   type CarWithSeller,
   bodyTypeLabel,
@@ -15,6 +16,7 @@ import {
   fuelLabel,
   getCar,
   incrementCarView,
+  isDemoMode,
   listCars,
   sortedImages,
   statusLabel,
@@ -216,6 +218,11 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div className="mt-4 border-t border-ln pt-4">
             <ShareButtons title={title} />
+            {!isDemoMode && (
+              <div className="mt-4 text-center">
+                <ReportButton carId={car.id} />
+              </div>
+            )}
           </div>
         </div>
 

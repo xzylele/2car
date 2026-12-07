@@ -13,6 +13,8 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
 2. สร้างโปรเจกต์ที่ [supabase.com](https://supabase.com) แล้วเปิด **SQL Editor** รันไฟล์
    [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
    (สร้างตาราง, RLS, bucket `car-images` และรายชื่อยี่ห้อ)
+   แล้วรันต่อด้วย [`supabase/migrations/0002_moderation.sql`](supabase/migrations/0002_moderation.sql)
+   (ระบบแจ้งรายงาน, ซ่อนประกาศ, ระงับผู้ใช้) และตั้งตัวเองเป็นแอดมินด้วยคำสั่งท้ายไฟล์นั้น
 
 3. คัดลอก `.env.example` เป็น `.env.local` แล้วใส่ค่า
 

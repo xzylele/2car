@@ -61,11 +61,19 @@ async function AccountLinks() {
       </Link>
     );
   }
-  const { data: profile } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("display_name, role").eq("id", user.id).maybeSingle();
   const name = profile?.display_name?.trim() || user.email || "?";
 
   return (
     <>
+      {profile?.role === "admin" && (
+        <Link
+          href="/admin"
+          className="whitespace-nowrap rounded-full bg-inv px-3 py-1.5 text-xs font-bold text-invtx transition-transform hover:-translate-y-0.5"
+        >
+          แอดมิน
+        </Link>
+      )}
       <Link href="/my/favorites" className={`${linkCls} hidden lg:block`}>
         รถที่ชอบ
       </Link>

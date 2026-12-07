@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BannedNotice } from "@/components/banned-notice";
 import { CarForm } from "@/components/car-form";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
@@ -52,8 +53,11 @@ async function SellForm() {
   const { supabase, user } = await requireUser("/sell");
   const [brands, { data: profile }] = await Promise.all([
     getBrands(),
-    supabase.from("profiles").select("display_name, phone, line_id").eq("id", user.id).maybeSingle(),
+    // "*" includes banned_at once the moderation migration is applied.
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
   ]);
+
+  if (profile?.banned_at) return <BannedNotice reason={profile.banned_reason} />;
 
   return (
     <CarForm
