@@ -5,8 +5,18 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { type Car, type CarStatus, carTitle, sortedImages, statusLabel } from "@/lib/cars";
 import { formatMileage, formatNumber, formatPrice } from "@/lib/format";
+import {
+  BUMP_HOURS,
+  type CarStats,
+  type DailyRow,
+  STATS_DAYS,
+  bangkokDay,
+  buildStats,
+  listingTips,
+} from "@/lib/seller-stats";
 import { carImageUrl } from "@/lib/supabase/env";
 import { setCarStatus } from "./actions";
+import { BumpButton } from "./bump-button";
 import { DeleteCarButton } from "./delete-button";
 
 export const metadata: Metadata = { title: "ประกาศของฉัน" };
@@ -17,6 +27,8 @@ const statusStyle: Record<CarStatus, string> = {
   reserved: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
   sold: "bg-inv text-invtx",
 };
+
+type MyCar = Car & { hidden_at?: string | null; hidden_reason?: string | null };
 
 export default function MyCarsPage() {
   return (
@@ -36,17 +48,24 @@ export default function MyCarsPage() {
 
 async function MyCarList() {
   const { supabase, user } = await requireUser("/my/cars");
-  const { data, error } = await supabase
-    .from("cars")
-    .select(
-      // "*" also returns hidden_at / hidden_reason once the moderation migration is applied.
-      "*, brands(name, slug), car_images(storage_path, sort_order)",
-    )
-    .eq("seller_id", user.id)
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
+  const now = new Date();
+  const [carsRes, statsRes, favRes] = await Promise.all([
+    supabase
+      .from("cars")
+      // "*" also returns hidden_at, listed_at, bumped_at... once their migrations are applied.
+      .select("*, brands(name, slug), car_images(storage_path, sort_order)")
+      .eq("seller_id", user.id)
+      .order("created_at", { ascending: false }),
+    // RLS only returns rows for this seller's cars.
+    supabase
+      .from("car_daily_stats")
+      .select("car_id, day, views, phone, line")
+      .gte("day", bangkokDay(-(STATS_DAYS - 1), now)),
+    supabase.rpc("my_car_favorite_counts"),
+  ]);
+  if (carsRes.error) throw new Error(carsRes.error.message);
 
-  const cars = (data ?? []) as unknown as (Car & { hidden_at?: string | null; hidden_reason?: string | null })[];
+  const cars = (carsRes.data ?? []) as unknown as MyCar[];
 
   if (cars.length === 0) {
     return (
@@ -59,56 +78,175 @@ async function MyCarList() {
     );
   }
 
-  return (
-    <ul className="mt-6 space-y-3">
-      {cars.map((car) => {
-        const cover = sortedImages(car)[0];
-        const title = carTitle(car);
-        return (
-          <li key={car.id} className="flex flex-col gap-4 rounded-2xl border border-ln bg-card p-4 sm:flex-row">
-            <Link href={`/cars/${car.id}`} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-sf sm:w-40">
-              {cover && (
-                <Image src={carImageUrl(cover.storage_path)} alt={title} fill sizes="160px" className="object-cover" />
-              )}
-            </Link>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusStyle[car.status]}`}>
-                  {statusLabel[car.status]}
-                </span>
-                <span className="text-xs text-mu">เข้าชม {formatNumber(car.view_count)} ครั้ง</span>
-              </div>
-              <Link href={`/cars/${car.id}`} className="mt-1 block truncate font-semibold hover:text-ac2">
-                {title}
-              </Link>
-              <p className="text-sm text-mu">
-                {formatPrice(car.price)} · {formatMileage(car.mileage)}
-              </p>
-              {car.hidden_at && (
-                <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                  ประกาศนี้ถูกซ่อนโดยทีมงาน: {car.hidden_reason ?? "ไม่เป็นไปตามกฎ"} — ผู้ซื้อจะมองไม่เห็นจนกว่าทีมงานจะตรวจสอบอีกครั้ง
-                </p>
-              )}
+  // Missing table/function means 0006_seller_stats.sql has not been run yet: list without stats.
+  const statsReady = !statsRes.error && !favRes.error;
+  const favorites = new Map(
+    ((favRes.data ?? []) as { car_id: string; favorites: number }[]).map((r) => [r.car_id, Number(r.favorites)]),
+  );
+  const stats = statsReady
+    ? buildStats(cars.map((c) => c.id), (statsRes.data ?? []) as DailyRow[], favorites, now)
+    : new Map<string, CarStats>();
 
-              <div className="mt-3 flex flex-wrap items-center gap-1">
-                {(["active", "reserved", "sold"] as const)
-                  .filter((s) => s !== car.status)
-                  .map((s) => (
-                    <form key={s} action={setCarStatus.bind(null, car.id, s)}>
-                      <button type="submit" className="rounded-lg border border-ln px-3 py-1.5 text-sm hover:bg-sf">
-                        {s === "active" ? "เปิดขายอีกครั้ง" : `ตั้งเป็น${statusLabel[s]}`}
-                      </button>
-                    </form>
-                  ))}
-                <Link href={`/my/cars/${car.id}/edit`} className="rounded-lg px-3 py-1.5 text-sm text-ac2 hover:bg-sf">
-                  แก้ไข
-                </Link>
-                <DeleteCarButton carId={car.id} title={title} />
-              </div>
-            </div>
-          </li>
+  const live = cars.filter((c) => (c.status === "active" || c.status === "reserved") && !c.hidden_at).length;
+  const all = [...stats.values()];
+  const sum = (f: (s: CarStats) => number) => all.reduce((n, s) => n + f(s), 0);
+
+  return (
+    <>
+      {statsReady ? (
+        <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label={`สรุป ${STATS_DAYS} วันล่าสุด`}>
+          <Tile label={`เข้าชม ${STATS_DAYS} วัน`} value={sum((s) => s.views)} />
+          <Tile label={`กดโทร / LINE ${STATS_DAYS} วัน`} value={sum((s) => s.phone + s.line)} accent />
+          <Tile label="คนบันทึกรถของคุณ" value={sum((s) => s.favorites)} />
+          <Tile label="ประกาศที่เปิดขาย" value={live} suffix={` / ${cars.length}`} />
+        </section>
+      ) : (
+        <p className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          สถิติยังใช้งานไม่ได้: ต้องรันไฟล์ <code>supabase/migrations/0006_seller_stats.sql</code> ใน Supabase ก่อน
+        </p>
+      )}
+
+      <ul className="mt-6 space-y-3">
+        {cars.map((car) => (
+          <CarRow key={car.id} car={car} stats={stats.get(car.id)} now={now} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Tile({ label, value, suffix, accent }: { label: string; value: number; suffix?: string; accent?: boolean }) {
+  return (
+    <div className="rounded-2xl border border-ln bg-card p-4">
+      <p className="text-xs text-mu">{label}</p>
+      <p className={`mt-1 font-display text-2xl font-bold ${accent ? "text-ac2 dark:text-ac" : "text-tx"}`}>
+        {formatNumber(value)}
+        {suffix && <span className="text-base font-medium text-mu">{suffix}</span>}
+      </p>
+    </div>
+  );
+}
+
+function waitLabel(car: MyCar, now: Date) {
+  if (!car.bumped_at) return null;
+  const ms = new Date(car.bumped_at).getTime() + BUMP_HOURS * 3600_000 - now.getTime();
+  if (ms <= 0) return null;
+  const h = Math.floor(ms / 3600_000);
+  return h >= 1 ? `${h} ชม.` : `${Math.max(1, Math.ceil(ms / 60_000))} นาที`;
+}
+
+function CarRow({ car, stats, now }: { car: MyCar; stats?: CarStats; now: Date }) {
+  const cover = sortedImages(car)[0];
+  const title = carTitle(car);
+  const live = (car.status === "active" || car.status === "reserved") && !car.hidden_at;
+  const tips = listingTips(car, stats, now);
+
+  return (
+    <li className="flex flex-col gap-4 rounded-2xl border border-ln bg-card p-4 sm:flex-row">
+      <Link href={`/cars/${car.id}`} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-sf sm:w-40">
+        {cover && <Image src={carImageUrl(cover.storage_path)} alt={title} fill sizes="160px" className="object-cover" />}
+      </Link>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusStyle[car.status]}`}>
+            {statusLabel[car.status]}
+          </span>
+          <span className="text-xs text-mu">เข้าชมทั้งหมด {formatNumber(car.view_count)} ครั้ง</span>
+        </div>
+        <Link href={`/cars/${car.id}`} className="mt-1 block truncate font-semibold hover:text-ac2">
+          {title}
+        </Link>
+        <p className="text-sm text-mu">
+          {formatPrice(car.price)} · {formatMileage(car.mileage)}
+        </p>
+        {car.hidden_at && (
+          <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+            ประกาศนี้ถูกซ่อนโดยทีมงาน: {car.hidden_reason ?? "ไม่เป็นไปตามกฎ"} — ผู้ซื้อจะมองไม่เห็นจนกว่าทีมงานจะตรวจสอบอีกครั้ง
+          </p>
+        )}
+
+        {stats && (
+          <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2">
+            <Sparkline values={stats.daily} />
+            <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Stat label={`เข้าชม ${STATS_DAYS} วัน`} value={stats.views} />
+              <Stat label="กดโทร" value={stats.phone} />
+              <Stat label="กด LINE" value={stats.line} />
+              <Stat label="บันทึกไว้" value={stats.favorites} />
+            </dl>
+          </div>
+        )}
+
+        {tips.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {tips.map((t) => (
+              <li key={t} className="flex gap-2 text-tx">
+                <span aria-hidden className="text-ac2 dark:text-ac">💡</span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mt-3 flex flex-wrap items-center gap-1">
+          {live && stats && <BumpButton carId={car.id} waitLabel={waitLabel(car, now)} />}
+          {(["active", "reserved", "sold"] as const)
+            .filter((s) => s !== car.status)
+            .map((s) => (
+              <form key={s} action={setCarStatus.bind(null, car.id, s)}>
+                <button type="submit" className="rounded-lg border border-ln px-3 py-1.5 text-sm hover:bg-sf">
+                  {s === "active" ? "เปิดขายอีกครั้ง" : `ตั้งเป็น${statusLabel[s]}`}
+                </button>
+              </form>
+            ))}
+          <Link href={`/my/cars/${car.id}/edit`} className="rounded-lg px-3 py-1.5 text-sm text-ac2 hover:bg-sf">
+            แก้ไข
+          </Link>
+          <DeleteCarButton carId={car.id} title={title} />
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <dt className="text-mu">{label}</dt>
+      <dd className="font-semibold text-tx">{formatNumber(value)}</dd>
+    </div>
+  );
+}
+
+// 14 small bars, one per day (oldest on the left).
+function Sparkline({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  const w = 6;
+  const gap = 3;
+  const h = 32;
+  const total = values.reduce((a, b) => a + b, 0);
+  return (
+    <svg
+      width={values.length * (w + gap) - gap}
+      height={h}
+      role="img"
+      aria-label={`ยอดเข้าชม ${values.length} วันล่าสุด รวม ${total} ครั้ง วันนี้ ${values.at(-1) ?? 0} ครั้ง`}
+      className="shrink-0"
+    >
+      {values.map((v, i) => {
+        const bh = v === 0 ? 2 : Math.max(3, Math.round((v / max) * h));
+        return (
+          <rect
+            key={i}
+            x={i * (w + gap)}
+            y={h - bh}
+            width={w}
+            height={bh}
+            rx={1.5}
+            className={v === 0 ? "fill-ln" : i === values.length - 1 ? "fill-ac" : "fill-ac/60"}
+          />
         );
       })}
-    </ul>
+    </svg>
   );
 }

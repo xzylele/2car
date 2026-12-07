@@ -6,6 +6,7 @@ import { Avatar } from "@/components/avatar";
 import { CarGallery } from "@/components/car-gallery";
 import { CarGrid } from "@/components/car-card";
 import { CompareButton } from "@/components/compare-button";
+import { ContactLink } from "@/components/contact-link";
 import { TrackView } from "@/components/recently-viewed";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareButtons } from "@/components/share-buttons";
@@ -149,19 +150,21 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-lg font-bold text-ac2">{formatPrice(car.price)}</p>
         </div>
         {seller?.phone && (
-          <a href={`tel:${seller.phone}`} aria-label="โทรหาผู้ขาย" className="rounded-xl border border-ln p-3">
+          <ContactLink carId={car.id} kind="phone" href={`tel:${seller.phone}`} aria-label="โทรหาผู้ขาย" className="rounded-xl border border-ln p-3">
             <PhoneIcon />
-          </a>
+          </ContactLink>
         )}
         {lineHref && (
-          <a
+          <ContactLink
+            carId={car.id}
+            kind="line"
             href={lineHref}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 rounded-xl bg-[#06C755] px-4 py-3 font-medium text-white"
           >
             <ChatIcon /> LINE
-          </a>
+          </ContactLink>
         )}
       </div>
 
@@ -204,22 +207,26 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div className="mt-3 grid gap-2">
             {lineHref && (
-              <a
+              <ContactLink
+                carId={car.id}
+                kind="line"
                 href={lineHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-2 rounded-xl bg-[#06C755] px-4 py-2.5 font-medium text-white hover:opacity-90"
               >
                 <ChatIcon /> แชท LINE
-              </a>
+              </ContactLink>
             )}
             {seller?.phone && (
-              <a
+              <ContactLink
+                carId={car.id}
+                kind="phone"
                 href={`tel:${seller.phone}`}
                 className="flex items-center justify-center gap-2 rounded-xl border border-ln px-4 py-2.5 font-medium hover:bg-sf"
               >
                 <PhoneIcon /> โทร {seller.phone}
-              </a>
+              </ContactLink>
             )}
             <FavoriteButton carId={car.id} variant="full" />
             <CompareButton car={snap} variant="full" />

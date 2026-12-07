@@ -38,6 +38,9 @@ export type Car = {
   /** Price before the latest cut(s); set by the database (0005_saved_searches.sql). */
   previous_price?: number | null;
   price_dropped_at?: string | null;
+  /** When the listing last went to the top of "latest" (creation or bump). */
+  listed_at?: string;
+  bumped_at?: string | null;
   brands: Pick<Brand, "name" | "slug">;
   car_images: CarImage[];
 };
@@ -166,7 +169,8 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
       query = query.order("year", { ascending: false });
       break;
     default:
-      query = query.order("created_at", { ascending: false });
+      // listed_at = created_at, or the last time the seller bumped the listing (0006_seller_stats.sql).
+      query = query.order("listed_at", { ascending: false });
   }
 
   const from = (page - 1) * limit;
