@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Avatar } from "@/components/avatar";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
@@ -43,9 +44,7 @@ async function Seller({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <section className="flex flex-col gap-5 rounded-2xl border border-ln bg-card p-6 sm:flex-row sm:items-center">
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sf text-2xl font-bold text-ac2">
-          {name.trim().charAt(0).toUpperCase()}
-        </div>
+        <Avatar path={seller.avatar_path} name={name} size={72} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-bold">{name}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mu">

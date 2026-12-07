@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -20,7 +21,7 @@ function translate(message: string) {
 }
 
 const input =
-  "w-full rounded-xl border border-ln px-3.5 py-2.5 text-sm focus:border-ac focus:outline-none focus:ring-2 focus:ring-ac/25";
+  "w-full rounded-xl border border-ln bg-card px-3.5 py-2.5 text-sm focus:border-ac focus:outline-none focus:ring-2 focus:ring-ac/25";
 
 export function LoginForm({
   next,
@@ -160,6 +161,13 @@ export function LoginForm({
             className={`${input} mt-1`}
           />
         </label>
+        {mode === "signin" && (
+          <p className="-mt-1 text-right">
+            <Link href="/forgot-password" className="text-sm font-medium text-ac2 hover:underline">
+              ลืมรหัสผ่าน?
+            </Link>
+          </p>
+        )}
 
         {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
 

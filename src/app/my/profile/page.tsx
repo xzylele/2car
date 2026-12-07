@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
+import { NewPasswordForm } from "@/components/new-password-form";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "แก้ไขโปรไฟล์", robots: { index: false } };
@@ -23,15 +24,18 @@ async function ProfileContent() {
   const { supabase, user } = await requireUser("/my/profile");
   const { data, error } = await supabase
     .from("profiles")
-    .select("display_name, phone, line_id, province")
+    // "*" so the page still works before 0003_avatars.sql adds avatar_path.
+    .select("*")
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
 
   return (
+    <>
     <ProfileForm
       userId={user.id}
       email={user.email ?? ""}
+      avatarPath={(data?.avatar_path as string | null | undefined) ?? null}
       values={{
         display_name: data?.display_name ?? "",
         phone: data?.phone ?? "",
@@ -39,5 +43,13 @@ async function ProfileContent() {
         province: data?.province ?? "",
       }}
     />
+    <section className="mt-6 rounded-3xl border border-ln bg-card p-5 sm:p-6 lg:ml-[304px]">
+      <h2 className="text-lg font-semibold text-tx">เปลี่ยนรหัสผ่าน</h2>
+      <p className="mb-4 mt-1 text-sm text-mu">ตั้งรหัสผ่านใหม่สำหรับเข้าสู่ระบบด้วยอีเมล {user.email}</p>
+      <div className="max-w-md">
+        <NewPasswordForm submitLabel="เปลี่ยนรหัสผ่าน" />
+      </div>
+    </section>
+    </>
   );
 }

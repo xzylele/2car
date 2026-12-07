@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
 import { CarGallery } from "@/components/car-gallery";
 import { CarGrid } from "@/components/car-card";
 import { CompareButton } from "@/components/compare-button";
@@ -199,11 +200,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
 
           <div className="mt-4 border-t border-ln pt-4">
             <p className="text-sm text-mu">ผู้ขาย</p>
-            <Link href={`/sellers/${car.seller_id}`} className="font-medium hover:text-ac2 hover:underline">
-              {seller?.display_name ?? "ไม่ระบุชื่อ"}
-            </Link>
-            <Link href={`/sellers/${car.seller_id}`} className="block text-xs text-ac2 hover:underline">
-              ดูรถทั้งหมดของผู้ขายนี้ →
+            <Link href={`/sellers/${car.seller_id}`} className="group mt-1 flex items-center gap-3">
+              <Avatar path={seller?.avatar_path} name={seller?.display_name} size={44} />
+              <span className="min-w-0">
+                <span className="block truncate font-medium group-hover:text-ac2">
+                  {seller?.display_name ?? "ไม่ระบุชื่อ"}
+                </span>
+                <span className="block text-xs text-ac2 group-hover:underline">ดูรถทั้งหมดของผู้ขายนี้ →</span>
+              </span>
             </Link>
           </div>
           <div className="mt-3 grid gap-2">

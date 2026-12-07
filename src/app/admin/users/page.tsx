@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
 import { requireAdmin } from "@/lib/admin";
 import { formatNumber } from "@/lib/format";
 import { banUser, unbanUser } from "../actions";
@@ -25,6 +26,7 @@ type UserRow = {
   banned_at: string | null;
   banned_reason: string | null;
   created_at: string;
+  avatar_path?: string | null;
   cars: { count: number }[];
 };
 
@@ -51,7 +53,7 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
   let query = supabase
     .from("profiles")
     .select(
-      "id, display_name, phone, line_id, province, role, banned_at, banned_reason, created_at, cars!cars_seller_id_fkey(count)",
+      "*, cars!cars_seller_id_fkey(count)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -107,13 +109,12 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
           const canBan = u.id !== me.id && u.role !== "admin";
           return (
             <li key={u.id} className="flex flex-col gap-4 rounded-3xl border border-ln bg-card p-4 md:flex-row md:items-center">
-              <div
-                className={`flex size-12 shrink-0 items-center justify-center rounded-full font-display text-lg font-bold ${
-                  u.banned_at ? "bg-red-500/15 text-red-600" : "bg-sf text-ac2"
-                }`}
-              >
-                {name.charAt(0).toUpperCase()}
-              </div>
+              <Avatar
+                path={u.avatar_path}
+                name={name}
+                size={48}
+                className={u.banned_at ? "opacity-50 grayscale" : ""}
+              />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link href={`/sellers/${u.id}`} target="_blank" className="truncate font-semibold text-tx hover:text-ac2">

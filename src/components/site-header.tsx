@@ -4,6 +4,7 @@ import { signOut } from "@/app/auth/actions";
 import { isDemoMode } from "@/lib/cars";
 import { createClient } from "@/lib/supabase/server";
 import { NAV_ITEMS } from "@/lib/nav";
+import { Avatar } from "./avatar";
 import { MainNav } from "./main-nav";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -61,7 +62,7 @@ async function AccountLinks() {
       </Link>
     );
   }
-  const { data: profile } = await supabase.from("profiles").select("display_name, role").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   const name = profile?.display_name?.trim() || user.email || "?";
 
   return (
@@ -84,9 +85,9 @@ async function AccountLinks() {
         href="/my/profile"
         title={`${name} · แก้ไขโปรไฟล์`}
         aria-label="แก้ไขโปรไฟล์"
-        className="btn flex size-10 items-center justify-center rounded-full bg-ac font-display font-bold text-on ring-2 ring-transparent ring-offset-2 ring-offset-bg hover:ring-ac"
+        className="btn rounded-full ring-2 ring-transparent ring-offset-2 ring-offset-bg hover:ring-ac"
       >
-        {name.charAt(0).toUpperCase()}
+        <Avatar path={profile?.avatar_path as string | null | undefined} name={name} size={40} />
       </Link>
       <form action={signOut}>
         <button type="submit" className="whitespace-nowrap rounded-full px-3 py-2 text-mu transition-colors hover:bg-sf hover:text-tx">

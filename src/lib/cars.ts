@@ -44,6 +44,7 @@ export type Seller = {
   phone: string | null;
   line_id: string | null;
   province: string | null;
+  avatar_path?: string | null;
 };
 
 export type CarWithSeller = Car & { seller_id: string; profiles: Seller };
@@ -176,7 +177,7 @@ export async function getCar(id: string): Promise<CarWithSeller | null> {
   const { data, error } = await publicClient()
     .from("cars")
     // cars↔profiles is linked twice (seller_id and via favorites): name the FK to use.
-    .select(`${CAR_LIST_SELECT}, seller_id, profiles!cars_seller_id_fkey(display_name, phone, line_id, province)`)
+    .select(`${CAR_LIST_SELECT}, seller_id, profiles!cars_seller_id_fkey(*)`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
@@ -203,7 +204,8 @@ export async function getSeller(id: string): Promise<SellerProfile | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data, error } = await publicClient()
     .from("profiles")
-    .select("id, display_name, phone, line_id, province, created_at")
+    // "*" so avatar_path is included once 0003_avatars.sql has run.
+    .select("*")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);

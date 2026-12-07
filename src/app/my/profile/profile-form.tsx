@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { PROVINCES } from "@/lib/provinces";
+import { AvatarUploader } from "./avatar-uploader";
 import { type ProfileField, type ProfileState, updateProfile } from "./actions";
 
 export type ProfileValues = Record<ProfileField, string>;
@@ -16,25 +17,24 @@ export function ProfileForm({
   userId,
   email,
   values: initialValues,
+  avatarPath,
 }: {
   userId: string;
   email: string;
+  avatarPath: string | null;
   values: ProfileValues;
 }) {
   const [state, formAction, pending] = useActionState(updateProfile, initialState);
   const values = state.values ?? initialValues;
   // Live preview of the avatar initial and name while typing.
   const [name, setName] = useState(initialValues.display_name);
-  const initial = name.trim().charAt(0).toUpperCase() || "?";
   const err = state.errors;
 
   return (
     <form action={formAction} className="grid gap-6 lg:grid-cols-[280px_1fr]">
       {/* Preview card */}
       <aside className="h-fit rounded-3xl border border-ln bg-card p-6 text-center lg:sticky lg:top-24">
-        <div className="mx-auto flex size-24 items-center justify-center rounded-full bg-ac font-display text-4xl font-bold text-on shadow-[0_16px_40px_-16px_rgb(255_106_19/0.9)]">
-          {initial}
-        </div>
+        <AvatarUploader userId={userId} path={avatarPath} name={name} />
         <p className="mt-4 truncate text-lg font-semibold text-tx">{name.trim() || "ยังไม่ได้ตั้งชื่อ"}</p>
         <p className="truncate text-sm text-mu">{email}</p>
         <Link
