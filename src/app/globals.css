@@ -121,6 +121,9 @@ input[type="range"] {
   .marquee:hover {
     animation-play-state: paused;
   }
+  .toast-in {
+    animation: fade-up 0.25s ease-out both;
+  }
 }
 
 @keyframes fade-up {
@@ -134,7 +137,7 @@ input[type="range"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fade-up, .float-a, .float-b, .marquee {
+  .fade-up, .float-a, .float-b, .marquee, .toast-in {
     animation: none;
   }
 }

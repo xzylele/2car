@@ -12,6 +12,8 @@ export type CarStats = {
   phone: number;
   line: number;
   favorites: number;
+  /** Chats buyers started in the last STATS_DAYS days (that have at least one message). */
+  chats: number;
 };
 
 /** Bangkok calendar day as YYYY-MM-DD, `offset` days from today. */
@@ -25,7 +27,7 @@ export function buildStats(carIds: string[], rows: DailyRow[], favorites: Map<st
   const index = new Map(days.map((d, i) => [d, i]));
   const out = new Map<string, CarStats>();
   for (const id of carIds) {
-    out.set(id, { daily: Array(STATS_DAYS).fill(0), views: 0, phone: 0, line: 0, favorites: favorites.get(id) ?? 0 });
+    out.set(id, { daily: Array(STATS_DAYS).fill(0), views: 0, phone: 0, line: 0, favorites: favorites.get(id) ?? 0, chats: 0 });
   }
   for (const r of rows) {
     const s = out.get(r.car_id);
@@ -47,7 +49,7 @@ export function listingTips(
 ) {
   if (car.hidden_at || (car.status !== "active" && car.status !== "reserved")) return [];
   const tips: string[] = [];
-  const contacts = (stats?.phone ?? 0) + (stats?.line ?? 0);
+  const contacts = (stats?.phone ?? 0) + (stats?.line ?? 0) + (stats?.chats ?? 0);
   const ageDays = Math.floor((now.getTime() - new Date(car.created_at).getTime()) / 86_400_000);
   const photos = car.car_images?.length ?? 0;
 

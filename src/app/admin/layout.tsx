@@ -5,6 +5,7 @@ export const metadata: Metadata = { title: { default: "แอดมิน", temp
 
 const TABS = [
   { href: "/admin", label: "รายงาน", exact: true },
+  { href: "/admin/chats", label: "รายงานแชท" },
   { href: "/admin/cars", label: "ประกาศทั้งหมด" },
   { href: "/admin/users", label: "ผู้ใช้" },
 ];

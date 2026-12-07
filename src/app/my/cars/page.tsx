@@ -49,7 +49,7 @@ export default function MyCarsPage() {
 async function MyCarList() {
   const { supabase, user } = await requireUser("/my/cars");
   const now = new Date();
-  const [carsRes, statsRes, favRes] = await Promise.all([
+  const [carsRes, statsRes, favRes, chatRes] = await Promise.all([
     supabase
       .from("cars")
       // "*" also returns hidden_at, listed_at, bumped_at... once their migrations are applied.
@@ -62,6 +62,13 @@ async function MyCarList() {
       .select("car_id, day, views, phone, line")
       .gte("day", bangkokDay(-(STATS_DAYS - 1), now)),
     supabase.rpc("my_car_favorite_counts"),
+    // Chats about my cars started in the window (empty chats don't count).
+    supabase
+      .from("conversations")
+      .select("car_id")
+      .eq("seller_id", user.id)
+      .not("last_message_at", "is", null)
+      .gte("created_at", new Date(now.getTime() - STATS_DAYS * 86_400_000).toISOString()),
   ]);
   if (carsRes.error) throw new Error(carsRes.error.message);
 
@@ -86,6 +93,11 @@ async function MyCarList() {
   const stats = statsReady
     ? buildStats(cars.map((c) => c.id), (statsRes.data ?? []) as DailyRow[], favorites, now)
     : new Map<string, CarStats>();
+  // Without 0008_chat.sql the query fails and chats simply stay 0.
+  for (const { car_id } of (chatRes.data ?? []) as { car_id: string | null }[]) {
+    const st = car_id ? stats.get(car_id) : undefined;
+    if (st) st.chats += 1;
+  }
 
   const live = cars.filter((c) => (c.status === "active" || c.status === "reserved") && !c.hidden_at).length;
   const all = [...stats.values()];
@@ -94,11 +106,12 @@ async function MyCarList() {
   return (
     <>
       {statsReady ? (
-        <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label={`สรุป ${STATS_DAYS} วันล่าสุด`}>
+        <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5" aria-label={`สรุป ${STATS_DAYS} วันล่าสุด`}>
           <Tile label={`เข้าชม ${STATS_DAYS} วัน`} value={sum((s) => s.views)} />
           <Tile label={`กดโทร / LINE ${STATS_DAYS} วัน`} value={sum((s) => s.phone + s.line)} accent />
+          <Tile label={`แชทใหม่ ${STATS_DAYS} วัน`} value={sum((s) => s.chats)} accent href="/messages" />
           <Tile label="คนบันทึกรถของคุณ" value={sum((s) => s.favorites)} />
-          <Tile label="ประกาศที่เปิดขาย" value={live} suffix={` / ${cars.length}`} />
+          <Tile label="ประกาศที่เปิดขาย" value={live} suffix={` / ${cars.length}`} className="col-span-2 md:col-span-1" />
         </section>
       ) : (
         <p className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
@@ -115,15 +128,37 @@ async function MyCarList() {
   );
 }
 
-function Tile({ label, value, suffix, accent }: { label: string; value: number; suffix?: string; accent?: boolean }) {
-  return (
-    <div className="rounded-2xl border border-ln bg-card p-4">
+function Tile({
+  label,
+  value,
+  suffix,
+  accent,
+  href,
+  className = "",
+}: {
+  label: string;
+  value: number;
+  suffix?: string;
+  accent?: boolean;
+  href?: string;
+  className?: string;
+}) {
+  const body = (
+    <>
       <p className="text-xs text-mu">{label}</p>
       <p className={`mt-1 font-display text-2xl font-bold ${accent ? "text-ac2 dark:text-ac" : "text-tx"}`}>
         {formatNumber(value)}
         {suffix && <span className="text-base font-medium text-mu">{suffix}</span>}
       </p>
-    </div>
+    </>
+  );
+  const cls = `rounded-2xl border border-ln bg-card p-4 ${className}`;
+  return href ? (
+    <Link href={href} className={`lift block ${cls}`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
 
@@ -172,6 +207,7 @@ function CarRow({ car, stats, now }: { car: MyCar; stats?: CarStats; now: Date }
               <Stat label={`เข้าชม ${STATS_DAYS} วัน`} value={stats.views} />
               <Stat label="กดโทร" value={stats.phone} />
               <Stat label="กด LINE" value={stats.line} />
+              <Stat label="แชท" value={stats.chats} />
               <Stat label="บันทึกไว้" value={stats.favorites} />
             </dl>
           </div>

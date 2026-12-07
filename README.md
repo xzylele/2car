@@ -20,6 +20,7 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
    และ [`0006_seller_stats.sql`](supabase/migrations/0006_seller_stats.sql) (สถิติผู้ขาย + ดันประกาศ)
    และ [`0007_seller_trust.sql`](supabase/migrations/0007_seller_trust.sql) (ป้ายผู้ขายแนะนำ + ข้อมูลความน่าเชื่อถือ)
    และ [`0008_chat.sql`](supabase/migrations/0008_chat.sql) (แชทในเว็บ)
+   และ [`0009_chat_reports_push.sql`](supabase/migrations/0009_chat_reports_push.sql) (รายงานแชท, สถิติการตอบแชท, ที่เก็บ Web Push)
 
 3. คัดลอก `.env.example` เป็น `.env.local` แล้วใส่ค่า
 
@@ -29,6 +30,7 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings › API Keys (`sb_publishable_…`) |
    | `NEXT_PUBLIC_SITE_URL` | URL จริงของเว็บ (ใช้ใน sitemap / SEO) |
    | `NEXT_PUBLIC_AUTH_GOOGLE` | `true` เมื่อเปิด Google provider ใน Supabase แล้ว |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | คีย์สาธารณะของ Web Push (ไม่ใส่ก็ได้: จะเตือนแค่ตอนเปิดเว็บค้างไว้) |
 
    ห้ามใส่ secret key (`sb_secret_…`) ในตัวแปร `NEXT_PUBLIC_`
 
@@ -40,6 +42,23 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
    ```bash
    npm run dev
    ```
+
+## แจ้งเตือนแชท (Web Push)
+
+ระหว่างเปิดเว็บอยู่ ระบบเตือนข้อความใหม่ได้เลย (ตัวเลขบนแท็บ, กล่องแจ้งเตือน, เด้งเตือนตอนสลับไปแท็บอื่น)
+ถ้าต้องการให้เด้งเตือนแม้ปิดเว็บไปแล้ว ต้องตั้งค่า Web Push ครั้งเดียว:
+
+1. สร้างคู่คีย์ VAPID (เช่น `npx web-push generate-vapid-keys`)
+   ใส่คีย์สาธารณะใน `.env.local` เป็น `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
+2. Supabase › Edge Functions › Deploy a new function ชื่อ `push-new-message`
+   วางโค้ดจาก [`supabase/functions/push-new-message/index.ts`](supabase/functions/push-new-message/index.ts)
+   และ **ปิด** "Verify JWT" (ฟังก์ชันตรวจ `x-webhook-secret` เอง)
+3. Edge Functions › Secrets เพิ่ม `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:อีเมลของคุณ`)
+   และ `WEBHOOK_SECRET` (สุ่มข้อความยาวๆ) — คีย์ส่วนตัวอยู่ที่นี่เท่านั้น ห้ามใส่ในโปรเจกต์
+4. Database › Webhooks › Create: ตาราง `public.messages`, event `Insert`,
+   type "Supabase Edge Functions" › `push-new-message`, method POST
+   และเพิ่ม HTTP header `x-webhook-secret` = ค่าเดียวกับ `WEBHOOK_SECRET`
+5. ผู้ใช้กด "เปิดแจ้งเตือน" ที่หน้า **ข้อความ** บนแต่ละเครื่อง
 
 ถ้ายังไม่ได้ใส่ค่า Supabase เว็บจะทำงานใน **โหมดตัวอย่าง** ด้วยข้อมูลรถจำลองจาก `src/lib/mock-cars.ts`
 

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { NotificationToggle } from "@/components/notification-toggle";
 import { requireUser } from "@/lib/auth";
 import { sortedImages } from "@/lib/cars";
 import { type ChatPerson, type Conversation, isUnread, otherId, shortTime } from "@/lib/chat";
@@ -17,6 +18,9 @@ export default function InboxPage() {
     <div className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold">ข้อความ</h1>
       <p className="mt-1 text-mu">แชทกับผู้ซื้อและผู้ขาย โดยไม่ต้องให้เบอร์โทร</p>
+      <div className="mt-4">
+        <NotificationToggle />
+      </div>
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-3xl bg-sf" />}>
         <Inbox />
       </Suspense>

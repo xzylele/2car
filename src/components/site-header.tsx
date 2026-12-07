@@ -83,7 +83,7 @@ async function AccountLinks() {
       <Link href="/my/favorites" className={`${linkCls} hidden lg:block`}>
         รถที่ชอบ
       </Link>
-      <MessagesLink initialUnread={unread} className={linkCls} />
+      <MessagesLink me={user.id} initialUnread={unread} className={linkCls} />
       <Link href="/my/cars" className={`${linkCls} hidden sm:block`}>
         ประกาศของฉัน
       </Link>

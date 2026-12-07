@@ -78,3 +78,12 @@ export function shortTime(iso: string, now = new Date()) {
   const n = bangkok(now);
   return t.y === n.y && t.m === n.m && t.day === n.day ? `${t.hh}:${t.mm}` : `${t.day} ${MONTHS[t.m]}`;
 }
+
+export const CHAT_REPORT_REASONS = ["scam", "harassment", "spam", "other"] as const;
+export type ChatReportReason = (typeof CHAT_REPORT_REASONS)[number];
+export const chatReportReasonLabel: Record<ChatReportReason, string> = {
+  scam: "หลอกลวง / ขอให้โอนเงินก่อน",
+  harassment: "พูดจาไม่สุภาพ / คุกคาม",
+  spam: "สแปม / โฆษณา",
+  other: "อื่นๆ",
+};

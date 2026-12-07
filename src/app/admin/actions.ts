@@ -118,3 +118,27 @@ export async function setSellerVerified(userId: string, verified: boolean) {
   if (error) throw new Error(error.message);
   refresh();
 }
+
+/** Close one chat report as handled or as not breaking the rules. */
+export async function closeChatReport(reportId: string, status: Exclude<ReportStatus, "open">) {
+  if (!isId(reportId) || (status !== "resolved" && status !== "dismissed")) return;
+  const { supabase, user } = await requireAdmin("/admin/chats");
+  const { error } = await supabase
+    .from("chat_reports")
+    .update({ status, resolved_by: user.id, resolved_at: new Date().toISOString() })
+    .eq("id", reportId);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+export async function reopenChatReport(reportId: string) {
+  if (!isId(reportId)) return;
+  const { supabase } = await requireAdmin("/admin/chats");
+  const { error } = await supabase
+    .from("chat_reports")
+    .update({ status: "open", resolved_by: null, resolved_at: null })
+    .eq("id", reportId);
+  // 23505: the same person already has another open report on this chat.
+  if (error && error.code !== "23505") throw new Error(error.message);
+  refresh();
+}

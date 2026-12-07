@@ -12,6 +12,7 @@ import { formatPrice } from "@/lib/format";
 import { carImageUrl } from "@/lib/supabase/env";
 import { setChatBlocked } from "../actions";
 import { ChatThread } from "./chat-thread";
+import { ReportChatButton } from "./report-chat-button";
 
 export const metadata: Metadata = { title: "แชท", robots: { index: false } };
 
@@ -95,6 +96,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
             <Image src={carImageUrl(cover.storage_path)} alt="" fill sizes="48px" className="object-cover" />
           </Link>
         )}
+        <ReportChatButton conversationId={c.id} otherName={name} />
         {(!c.blocked_by || c.blocked_by === user.id) && (
           <form action={setChatBlocked.bind(null, c.id, !c.blocked_by)}>
             <button
