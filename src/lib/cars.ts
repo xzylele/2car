@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { MOCK_BRANDS, getMockCar, listMockCars } from "./mock-cars";
+import { MOCK_BRANDS, getMockCar, getMockSeller, listMockCars } from "./mock-cars";
 import { slugify } from "./site";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./supabase/env";
 
@@ -46,7 +46,9 @@ export type Seller = {
   province: string | null;
 };
 
-export type CarWithSeller = Car & { profiles: Seller };
+export type CarWithSeller = Car & { seller_id: string; profiles: Seller };
+
+export type SellerProfile = Seller & { id: string; created_at: string };
 
 // ---------------------------------------------------------------------------
 // Labels
@@ -112,6 +114,8 @@ export type CarFilters = {
   modelSlug?: string;
   /** Exclude one car (used by "similar cars"). */
   excludeId?: string;
+  /** Only this seller's cars (used by /sellers/[id]). */
+  sellerId?: string;
 };
 
 export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
@@ -139,6 +143,7 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   // "d-max" matches "D-Max" and "D Max": "_" is a single-character wildcard in ILIKE.
   if (filters.modelSlug) query = query.ilike("model", filters.modelSlug.replace(/[%_\\]/g, "").replace(/-/g, "_"));
   if (filters.excludeId) query = query.neq("id", filters.excludeId);
+  if (filters.sellerId) query = query.eq("seller_id", filters.sellerId);
 
   switch (filters.sort) {
     case "price_asc":
@@ -171,11 +176,23 @@ export async function getCar(id: string): Promise<CarWithSeller | null> {
   const { data, error } = await publicClient()
     .from("cars")
     // cars↔profiles is linked twice (seller_id and via favorites): name the FK to use.
-    .select(`${CAR_LIST_SELECT}, profiles!cars_seller_id_fkey(display_name, phone, line_id, province)`)
+    .select(`${CAR_LIST_SELECT}, seller_id, profiles!cars_seller_id_fkey(display_name, phone, line_id, province)`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
   return data as unknown as CarWithSeller | null;
+}
+
+export async function getSeller(id: string): Promise<SellerProfile | null> {
+  if (isDemoMode) return getMockSeller(id);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const { data, error } = await publicClient()
+    .from("profiles")
+    .select("id, display_name, phone, line_id, province, created_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+  return data as SellerProfile | null;
 }
 
 export async function incrementCarView(id: string) {
@@ -220,25 +237,31 @@ export async function getBrandModels(brandSlug: string) {
 
 // Everything the sitemap lists: brand pages, brand/model pages and every live listing.
 export async function getSitemapData() {
-  let cars: { id: string; updated_at: string; model: string; brand: string }[];
+  let cars: { id: string; updated_at: string; model: string; brand: string; seller: string }[];
   if (isDemoMode) {
-    cars = (await listMockCars({}, 1000)).cars.map((c) => ({
+    cars = ((await listMockCars({}, 1000)).cars as CarWithSeller[]).map((c) => ({
       id: c.id,
       updated_at: c.created_at,
       model: c.model,
       brand: c.brands.slug,
+      seller: c.seller_id,
     }));
   } else {
     const { data, error } = await publicClient()
       .from("cars")
-      .select("id, updated_at, model, brands!inner(slug)")
+      .select("id, updated_at, model, seller_id, brands!inner(slug)")
       .in("status", ["active", "reserved"])
       .order("updated_at", { ascending: false })
       .limit(45000);
     if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
-    cars = ((data ?? []) as unknown as { id: string; updated_at: string; model: string; brands: { slug: string } }[]).map(
-      (c) => ({ id: c.id, updated_at: c.updated_at, model: c.model, brand: c.brands.slug }),
-    );
+    type Row = { id: string; updated_at: string; model: string; seller_id: string; brands: { slug: string } };
+    cars = ((data ?? []) as unknown as Row[]).map((c) => ({
+      id: c.id,
+      updated_at: c.updated_at,
+      model: c.model,
+      brand: c.brands.slug,
+      seller: c.seller_id,
+    }));
   }
   const brands = [...new Set(cars.map((c) => c.brand))];
   const models = [

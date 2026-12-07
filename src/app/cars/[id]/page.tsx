@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CarGallery } from "@/components/car-gallery";
+import { CarGrid } from "@/components/car-card";
 import { FavoriteButton } from "@/components/favorite-button";
+import { ShareButtons } from "@/components/share-buttons";
 import { ChatIcon, PhoneIcon } from "@/components/icons";
 import { LoanCalculator } from "@/components/loan-calculator";
 import {
@@ -13,6 +15,7 @@ import {
   fuelLabel,
   getCar,
   incrementCarView,
+  listCars,
   sortedImages,
   statusLabel,
   transmissionLabel,
@@ -183,7 +186,12 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
 
           <div className="mt-4 border-t border-zinc-100 pt-4">
             <p className="text-sm text-zinc-500">ผู้ขาย</p>
-            <p className="font-medium">{seller?.display_name ?? "ไม่ระบุชื่อ"}</p>
+            <Link href={`/sellers/${car.seller_id}`} className="font-medium hover:text-blue-700 hover:underline">
+              {seller?.display_name ?? "ไม่ระบุชื่อ"}
+            </Link>
+            <Link href={`/sellers/${car.seller_id}`} className="block text-xs text-blue-600 hover:underline">
+              ดูรถทั้งหมดของผู้ขายนี้ →
+            </Link>
           </div>
           <div className="mt-3 grid gap-2">
             {lineHref && (
@@ -206,11 +214,46 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             )}
             <FavoriteButton carId={car.id} variant="full" />
           </div>
+          <div className="mt-4 border-t border-zinc-100 pt-4">
+            <ShareButtons title={title} />
+          </div>
         </div>
 
         <LoanCalculator price={car.price} />
       </aside>
       </div>
+
+      <Suspense fallback={null}>
+        <SimilarCars car={car} />
+      </Suspense>
     </div>
+  );
+}
+
+// Same body type in a ±30% price band; topped up with the same brand if that is not enough.
+async function SimilarCars({ car }: { car: CarWithSeller }) {
+  const LIMIT = 4;
+  const { cars: byType } = await listCars(
+    {
+      body: car.body_type,
+      minPrice: Math.round(car.price * 0.7),
+      maxPrice: Math.round(car.price * 1.3),
+      excludeId: car.id,
+    },
+    LIMIT,
+  );
+  let cars = byType;
+  if (cars.length < LIMIT) {
+    const { cars: byBrand } = await listCars({ brand: car.brands.slug, excludeId: car.id }, LIMIT);
+    const seen = new Set(cars.map((c) => c.id));
+    cars = [...cars, ...byBrand.filter((c) => !seen.has(c.id))].slice(0, LIMIT);
+  }
+  if (cars.length === 0) return null;
+
+  return (
+    <section className="mt-10">
+      <h2 className="mb-4 text-lg font-semibold">รถที่คล้ายกัน</h2>
+      <CarGrid cars={cars} />
+    </section>
   );
 }

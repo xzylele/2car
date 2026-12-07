@@ -22,6 +22,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily" as const,
       priority: 0.7,
     })),
+    ...[...new Set(cars.map((c) => c.seller))].map((id) => ({
+      url: `${SITE_URL}/sellers/${id}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    })),
     ...cars.map((c) => ({
       url: `${SITE_URL}/cars/${c.id}`,
       lastModified: c.updated_at,

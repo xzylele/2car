@@ -42,8 +42,16 @@ function make(i: number, m: MockInput): CarWithSeller {
     created_at: m.created_at,
     brands: { name: brand.name, slug: brand.slug },
     car_images: [1, 2, 3].map((n, k) => ({ storage_path: `${prefix}-${n}.svg`, sort_order: k })),
+    seller_id: mockSellerId(m.seller),
     profiles: sellers[m.seller],
   };
+}
+
+const mockSellerId = (key: string) => (key === "tent" ? "00000000-0000-4000-9000-000000000001" : "00000000-0000-4000-9000-000000000002");
+
+export function getMockSeller(id: string) {
+  const key = Object.keys(sellers).find((k) => mockSellerId(k) === id);
+  return key ? { id, created_at: "2026-01-01T00:00:00Z", ...sellers[key] } : null;
 }
 
 const inputs: MockInput[] = [
@@ -80,7 +88,8 @@ export function listMockCars(filters: CarFilters, limit: number) {
       (!filters.body || c.body_type === filters.body) &&
       (!filters.province || c.province === filters.province) &&
       (!filters.modelSlug || slugify(c.model) === filters.modelSlug) &&
-      (!filters.excludeId || c.id !== filters.excludeId),
+      (!filters.excludeId || c.id !== filters.excludeId) &&
+      (!filters.sellerId || c.seller_id === filters.sellerId),
   );
 
   const by = {
