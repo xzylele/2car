@@ -1,0 +1,289 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { MOCK_BRANDS, getMockCar, listMockCars } from "./mock-cars";
+import { slugify } from "./site";
+import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./supabase/env";
+
+// Demo mode: no Supabase keys yet, so pages show sample cars from mock-cars.ts.
+export const isDemoMode = !isSupabaseConfigured;
+
+// ---------------------------------------------------------------------------
+// Types (mirror supabase/migrations/0001_init.sql)
+// Later: replace with `npx supabase gen types typescript` output.
+// ---------------------------------------------------------------------------
+export type Transmission = "auto" | "manual";
+export type FuelType = "gasoline" | "diesel" | "hybrid" | "ev" | "lpg_cng";
+export type BodyType = "sedan" | "hatchback" | "suv" | "pickup" | "van" | "coupe" | "other";
+export type CarStatus = "draft" | "active" | "reserved" | "sold";
+
+export type Brand = { id: number; name: string; slug: string };
+
+export type CarImage = { storage_path: string; sort_order: number };
+
+export type Car = {
+  id: string;
+  model: string;
+  sub_model: string | null;
+  year: number;
+  price: number;
+  mileage: number;
+  transmission: Transmission;
+  fuel: FuelType;
+  body_type: BodyType;
+  color: string | null;
+  province: string;
+  description: string | null;
+  status: CarStatus;
+  view_count: number;
+  created_at: string;
+  brands: Pick<Brand, "name" | "slug">;
+  car_images: CarImage[];
+};
+
+export type Seller = {
+  display_name: string | null;
+  phone: string | null;
+  line_id: string | null;
+  province: string | null;
+};
+
+export type CarWithSeller = Car & { profiles: Seller };
+
+// ---------------------------------------------------------------------------
+// Labels
+// ---------------------------------------------------------------------------
+export const transmissionLabel: Record<Transmission, string> = {
+  auto: "เกียร์อัตโนมัติ",
+  manual: "เกียร์ธรรมดา",
+};
+
+export const fuelLabel: Record<FuelType, string> = {
+  gasoline: "เบนซิน",
+  diesel: "ดีเซล",
+  hybrid: "ไฮบริด",
+  ev: "ไฟฟ้า (EV)",
+  lpg_cng: "LPG / CNG",
+};
+
+export const bodyTypeLabel: Record<BodyType, string> = {
+  sedan: "เก๋ง",
+  hatchback: "แฮทช์แบ็ก",
+  suv: "SUV / PPV",
+  pickup: "กระบะ",
+  van: "รถตู้",
+  coupe: "คูเป้",
+  other: "อื่นๆ",
+};
+
+export const statusLabel: Record<CarStatus, string> = {
+  draft: "ฉบับร่าง",
+  active: "พร้อมขาย",
+  reserved: "ติดจอง",
+  sold: "ขายแล้ว",
+};
+
+// ---------------------------------------------------------------------------
+// Queries (public, anonymous reads — RLS decides what is visible)
+// ---------------------------------------------------------------------------
+function publicClient() {
+  return createSupabaseClient(supabaseUrl!, supabaseAnonKey!, {
+    auth: { persistSession: false },
+  });
+}
+
+const CAR_LIST_SELECT =
+  "id, model, sub_model, year, price, mileage, transmission, fuel, body_type, color, province, description, status, view_count, created_at, brands!inner(name, slug), car_images(storage_path, sort_order)";
+
+export const PAGE_SIZE = 24;
+
+export type CarFilters = {
+  brand?: string;
+  q?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minYear?: number;
+  maxYear?: number;
+  transmission?: Transmission;
+  fuel?: FuelType;
+  body?: BodyType;
+  province?: string;
+  sort?: "latest" | "price_asc" | "price_desc" | "mileage_asc" | "year_desc";
+  page?: number;
+  /** Exact model match by slug (used by /brands/[slug]/[model]); not read from the URL query. */
+  modelSlug?: string;
+  /** Exclude one car (used by "similar cars"). */
+  excludeId?: string;
+};
+
+export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
+  if (isDemoMode) return listMockCars(filters, limit);
+
+  const page = Math.max(1, filters.page ?? 1);
+  let query = publicClient()
+    .from("cars")
+    .select(CAR_LIST_SELECT, { count: "exact" })
+    .in("status", ["active", "reserved"]);
+
+  if (filters.brand) query = query.eq("brands.slug", filters.brand);
+  if (filters.q) {
+    const q = filters.q.replace(/[%,()]/g, " ").trim();
+    if (q) query = query.or(`model.ilike.%${q}%,sub_model.ilike.%${q}%`);
+  }
+  if (filters.minPrice) query = query.gte("price", filters.minPrice);
+  if (filters.maxPrice) query = query.lte("price", filters.maxPrice);
+  if (filters.minYear) query = query.gte("year", filters.minYear);
+  if (filters.maxYear) query = query.lte("year", filters.maxYear);
+  if (filters.transmission) query = query.eq("transmission", filters.transmission);
+  if (filters.fuel) query = query.eq("fuel", filters.fuel);
+  if (filters.body) query = query.eq("body_type", filters.body);
+  if (filters.province) query = query.eq("province", filters.province);
+  // "d-max" matches "D-Max" and "D Max": "_" is a single-character wildcard in ILIKE.
+  if (filters.modelSlug) query = query.ilike("model", filters.modelSlug.replace(/[%_\\]/g, "").replace(/-/g, "_"));
+  if (filters.excludeId) query = query.neq("id", filters.excludeId);
+
+  switch (filters.sort) {
+    case "price_asc":
+      query = query.order("price", { ascending: true });
+      break;
+    case "price_desc":
+      query = query.order("price", { ascending: false });
+      break;
+    case "mileage_asc":
+      query = query.order("mileage", { ascending: true });
+      break;
+    case "year_desc":
+      query = query.order("year", { ascending: false });
+      break;
+    default:
+      query = query.order("created_at", { ascending: false });
+  }
+
+  const from = (page - 1) * limit;
+  const { data, count, error } = await query.range(from, from + limit - 1);
+  if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+
+  return { cars: (data ?? []) as unknown as Car[], total: count ?? 0 };
+}
+
+export async function getCar(id: string): Promise<CarWithSeller | null> {
+  if (isDemoMode) return getMockCar(id);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+
+  const { data, error } = await publicClient()
+    .from("cars")
+    // cars↔profiles is linked twice (seller_id and via favorites): name the FK to use.
+    .select(`${CAR_LIST_SELECT}, profiles!cars_seller_id_fkey(display_name, phone, line_id, province)`)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+  return data as unknown as CarWithSeller | null;
+}
+
+export async function incrementCarView(id: string) {
+  if (isDemoMode) return;
+  await publicClient().rpc("increment_car_view", { p_car_id: id });
+}
+
+export async function getBrands() {
+  if (isDemoMode) return MOCK_BRANDS;
+  const { data, error } = await publicClient()
+    .from("brands")
+    .select("id, name, slug")
+    .order("name");
+  if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+  return (data ?? []) as Brand[];
+}
+
+// Distinct models with listings for one brand, e.g. [{ name: "Civic", slug: "civic", count: 3 }].
+export async function getBrandModels(brandSlug: string) {
+  let rows: { model: string }[];
+  if (isDemoMode) {
+    rows = (await listMockCars({ brand: brandSlug }, 1000)).cars;
+  } else {
+    const { data, error } = await publicClient()
+      .from("cars")
+      .select("model, brands!inner(slug)")
+      .eq("brands.slug", brandSlug)
+      .in("status", ["active", "reserved"])
+      .limit(2000);
+    if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+    rows = (data ?? []) as { model: string }[];
+  }
+  const map = new Map<string, { name: string; slug: string; count: number }>();
+  for (const { model } of rows) {
+    const slug = slugify(model);
+    const entry = map.get(slug) ?? { name: model, slug, count: 0 };
+    entry.count++;
+    map.set(slug, entry);
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count);
+}
+
+// Everything the sitemap lists: brand pages, brand/model pages and every live listing.
+export async function getSitemapData() {
+  let cars: { id: string; updated_at: string; model: string; brand: string }[];
+  if (isDemoMode) {
+    cars = (await listMockCars({}, 1000)).cars.map((c) => ({
+      id: c.id,
+      updated_at: c.created_at,
+      model: c.model,
+      brand: c.brands.slug,
+    }));
+  } else {
+    const { data, error } = await publicClient()
+      .from("cars")
+      .select("id, updated_at, model, brands!inner(slug)")
+      .in("status", ["active", "reserved"])
+      .order("updated_at", { ascending: false })
+      .limit(45000);
+    if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+    cars = ((data ?? []) as unknown as { id: string; updated_at: string; model: string; brands: { slug: string } }[]).map(
+      (c) => ({ id: c.id, updated_at: c.updated_at, model: c.model, brand: c.brands.slug }),
+    );
+  }
+  const brands = [...new Set(cars.map((c) => c.brand))];
+  const models = [
+    ...new Map(cars.map((c) => [`${c.brand}/${slugify(c.model)}`, { brand: c.brand, model: slugify(c.model) }])).values(),
+  ];
+  return { brands, models, cars };
+}
+
+export function sortedImages(car: Pick<Car, "car_images">) {
+  return [...(car.car_images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export function carTitle(car: Pick<Car, "brands" | "model" | "sub_model" | "year">) {
+  return [car.year, car.brands?.name, car.model, car.sub_model].filter(Boolean).join(" ");
+}
+
+// Parse URL search params into typed filters.
+export function parseFilters(sp: Record<string, string | string[] | undefined>): CarFilters {
+  const str = (k: string) => {
+    const v = sp[k];
+    const s = Array.isArray(v) ? v[0] : v;
+    return s && s.trim() ? s.trim() : undefined;
+  };
+  const num = (k: string) => {
+    const s = str(k);
+    const n = s ? Number(s) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+  const oneOf = <T extends string>(k: string, values: readonly T[]) => {
+    const s = str(k);
+    return values.includes(s as T) ? (s as T) : undefined;
+  };
+
+  return {
+    brand: str("brand"),
+    q: str("q"),
+    minPrice: num("minPrice"),
+    maxPrice: num("maxPrice"),
+    minYear: num("minYear"),
+    maxYear: num("maxYear"),
+    transmission: oneOf("transmission", ["auto", "manual"] as const),
+    fuel: oneOf("fuel", ["gasoline", "diesel", "hybrid", "ev", "lpg_cng"] as const),
+    body: oneOf("body", ["sedan", "hatchback", "suv", "pickup", "van", "coupe", "other"] as const),
+    province: str("province"),
+    sort: oneOf("sort", ["latest", "price_asc", "price_desc", "mileage_asc", "year_desc"] as const),
+    page: num("page"),
+  };
+}

@@ -1,0 +1,216 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { CarGallery } from "@/components/car-gallery";
+import { FavoriteButton } from "@/components/favorite-button";
+import { ChatIcon, PhoneIcon } from "@/components/icons";
+import { LoanCalculator } from "@/components/loan-calculator";
+import {
+  type CarWithSeller,
+  bodyTypeLabel,
+  carTitle,
+  fuelLabel,
+  getCar,
+  incrementCarView,
+  sortedImages,
+  statusLabel,
+  transmissionLabel,
+} from "@/lib/cars";
+import { formatMileage, formatNumber, formatPrice } from "@/lib/format";
+import { SITE_URL, slugify } from "@/lib/site";
+import { carImageUrl } from "@/lib/supabase/env";
+
+export async function generateMetadata({ params }: PageProps<"/cars/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const car = await getCar(id);
+  if (!car) return { title: "ไม่พบประกาศ" };
+  const cover = sortedImages(car)[0];
+  return {
+    title: `${carTitle(car)} ราคา ${formatPrice(car.price)}`,
+    description: `${carTitle(car)} ${formatMileage(car.mileage)} ${transmissionLabel[car.transmission]} ${car.province}`,
+    alternates: { canonical: `/cars/${car.id}` },
+    openGraph: {
+      type: "website",
+      images: cover ? [carImageUrl(cover.storage_path)] : undefined,
+    },
+    // Sold listings stay reachable but should drop out of search results.
+    robots: car.status === "sold" ? { index: false } : undefined,
+  };
+}
+
+// schema.org Car + Offer, so search engines can show price and availability.
+function jsonLd(car: CarWithSeller, images: string[]) {
+  const absolute = (u: string) => (u.startsWith("/") ? `${SITE_URL}${u}` : u);
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Car",
+    name: carTitle(car),
+    brand: { "@type": "Brand", name: car.brands.name },
+    model: car.model,
+    vehicleModelDate: String(car.year),
+    mileageFromOdometer: { "@type": "QuantitativeValue", value: car.mileage, unitCode: "KMT" },
+    vehicleTransmission: transmissionLabel[car.transmission],
+    fuelType: fuelLabel[car.fuel],
+    bodyType: bodyTypeLabel[car.body_type],
+    color: car.color ?? undefined,
+    itemCondition: "https://schema.org/UsedCondition",
+    description: car.description ?? undefined,
+    image: images.map(absolute),
+    url: `${SITE_URL}/cars/${car.id}`,
+    offers: {
+      "@type": "Offer",
+      price: car.price,
+      priceCurrency: "THB",
+      availability: car.status === "sold" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+      areaServed: car.province,
+    },
+  };
+  // Escape "<" so description text cannot close the script tag.
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+export default function CarDetailPage({ params }: PageProps<"/cars/[id]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto h-96 max-w-6xl animate-pulse px-4 py-8" />}>
+      <CarDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const car = await getCar(id);
+  if (!car) notFound();
+
+  // Fire-and-forget view counter.
+  void incrementCarView(car.id);
+
+  const title = carTitle(car);
+  const images = sortedImages(car).map((img) => carImageUrl(img.storage_path));
+  const seller = car.profiles;
+
+  const specs: [string, string][] = [
+    ["ยี่ห้อ", car.brands.name],
+    ["รุ่น", [car.model, car.sub_model].filter(Boolean).join(" ")],
+    ["ปี", String(car.year)],
+    ["เลขไมล์", formatMileage(car.mileage)],
+    ["เกียร์", transmissionLabel[car.transmission]],
+    ["เชื้อเพลิง", fuelLabel[car.fuel]],
+    ["ประเภท", bodyTypeLabel[car.body_type]],
+    ["สี", car.color ?? "-"],
+    ["จังหวัด", car.province],
+  ];
+
+  const lineHref = seller?.line_id
+    ? `https://line.me/ti/p/~${encodeURIComponent(seller.line_id)}`
+    : null;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 lg:pb-8">
+      <nav className="mb-4 text-sm text-zinc-500" aria-label="breadcrumb">
+        <Link href="/" className="hover:text-blue-600">หน้าแรก</Link>
+        <span className="mx-1.5">/</span>
+        <Link href="/cars" className="hover:text-blue-600">ค้นหารถ</Link>
+        <span className="mx-1.5">/</span>
+        <Link href={`/brands/${car.brands.slug}`} className="hover:text-blue-600">{car.brands.name}</Link>
+        <span className="mx-1.5">/</span>
+        <Link href={`/brands/${car.brands.slug}/${slugify(car.model)}`} className="hover:text-blue-600">{car.model}</Link>
+      </nav>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(car, images) }}
+      />
+
+      {/* Mobile: sticky contact bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-zinc-200 bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-zinc-500">{title}</p>
+          <p className="text-lg font-bold text-blue-700">{formatPrice(car.price)}</p>
+        </div>
+        {seller?.phone && (
+          <a href={`tel:${seller.phone}`} aria-label="โทรหาผู้ขาย" className="rounded-xl border border-zinc-300 p-3">
+            <PhoneIcon />
+          </a>
+        )}
+        {lineHref && (
+          <a
+            href={lineHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 rounded-xl bg-[#06C755] px-4 py-3 font-medium text-white"
+          >
+            <ChatIcon /> LINE
+          </a>
+        )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="space-y-6">
+        <CarGallery urls={images} alt={title} />
+
+        <section className="rounded-xl border border-zinc-200 bg-white p-4">
+          <h2 className="mb-3 font-semibold">ข้อมูลรถ</h2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+            {specs.map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-zinc-500">{k}</dt>
+                <dd className="font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {car.description && (
+          <section className="rounded-xl border border-zinc-200 bg-white p-4">
+            <h2 className="mb-2 font-semibold">รายละเอียด</h2>
+            <p className="whitespace-pre-line text-sm text-zinc-700">{car.description}</p>
+          </section>
+        )}
+      </div>
+
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
+        <div className="rounded-xl border border-zinc-200 bg-white p-4">
+          {car.status !== "active" && (
+            <span className="mb-2 inline-block rounded-md bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">
+              {statusLabel[car.status]}
+            </span>
+          )}
+          <h1 className="text-xl font-bold">{title}</h1>
+          <p className="mt-2 text-3xl font-bold text-blue-600">{formatPrice(car.price)}</p>
+          <p className="mt-1 text-xs text-zinc-400">เข้าชม {formatNumber(car.view_count)} ครั้ง</p>
+
+          <div className="mt-4 border-t border-zinc-100 pt-4">
+            <p className="text-sm text-zinc-500">ผู้ขาย</p>
+            <p className="font-medium">{seller?.display_name ?? "ไม่ระบุชื่อ"}</p>
+          </div>
+          <div className="mt-3 grid gap-2">
+            {lineHref && (
+              <a
+                href={lineHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[#06C755] px-4 py-2.5 font-medium text-white hover:opacity-90"
+              >
+                <ChatIcon /> แชท LINE
+              </a>
+            )}
+            {seller?.phone && (
+              <a
+                href={`tel:${seller.phone}`}
+                className="flex items-center justify-center gap-2 rounded-xl border border-zinc-300 px-4 py-2.5 font-medium hover:bg-zinc-50"
+              >
+                <PhoneIcon /> โทร {seller.phone}
+              </a>
+            )}
+            <FavoriteButton carId={car.id} variant="full" />
+          </div>
+        </div>
+
+        <LoanCalculator price={car.price} />
+      </aside>
+      </div>
+    </div>
+  );
+}

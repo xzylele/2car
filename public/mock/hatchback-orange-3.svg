@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="sky-hatchback-orange-2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b3f6b"/><stop offset="1" stop-color="#e8a87c"/>
+    </linearGradient>
+    <linearGradient id="body-hatchback-orange-2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ea7a1a"/><stop offset="1" stop-color="#b55a0c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky-hatchback-orange-2)"/>
+  <rect y="420" width="800" height="180" fill="#4a4756"/>
+  <ellipse cx="410" cy="438" rx="320" ry="18" fill="#000" opacity="0.25"/>
+  <path d="M150,385 L156,334 Q170,312 222,306 L282,300 Q322,244 372,236 L560,236 Q598,248 636,318 L660,334 L664,385 Z" fill="url(#body-hatchback-orange-2)" stroke="#00000033" stroke-width="2"/>
+  <path d="M302,298 Q338,254 376,247 L548,247 Q578,258 606,298 Z" fill="#2b3440" opacity="0.85"/>
+  <rect x="660" y="328" width="34" height="12" rx="4" fill="#fde68a"/>
+  <rect x="120" y="340" width="22" height="12" rx="4" fill="#ef4444"/>
+  
+  <circle cx="232" cy="385" r="50" fill="#16181c"/>
+  <circle cx="232" cy="385" r="30" fill="#b9bec6"/>
+  <circle cx="232" cy="385" r="10" fill="#6b7280"/>
+  
+  <circle cx="588" cy="385" r="50" fill="#16181c"/>
+  <circle cx="588" cy="385" r="30" fill="#b9bec6"/>
+  <circle cx="588" cy="385" r="10" fill="#6b7280"/>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <linearGradient id="sky-sedan-white-1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bfe0ff"/><stop offset="1" stop-color="#eaf5ff"/>
+    </linearGradient>
+    <linearGradient id="body-sedan-white-1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f5f7"/><stop offset="1" stop-color="#d5d9e0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky-sedan-white-1)"/>
+  <rect y="420" width="800" height="180" fill="#9cab8f"/>
+  <ellipse cx="410" cy="438" rx="320" ry="18" fill="#000" opacity="0.25"/>
+  <path d="M115,385 L122,338 Q135,316 190,310 L290,302 Q335,248 385,240 L515,240 Q570,246 615,298 L682,310 Q702,318 706,342 L708,385 Z" fill="url(#body-sedan-white-1)" stroke="#00000033" stroke-width="2"/>
+  <path d="M310,300 Q345,256 388,250 L505,250 Q550,256 590,300 Z" fill="#2b3440" opacity="0.85"/>
+  <rect x="660" y="328" width="34" height="12" rx="4" fill="#fde68a"/>
+  <rect x="120" y="340" width="22" height="12" rx="4" fill="#ef4444"/>
+  
+  <circle cx="232" cy="385" r="50" fill="#16181c"/>
+  <circle cx="232" cy="385" r="30" fill="#b9bec6"/>
+  <circle cx="232" cy="385" r="10" fill="#6b7280"/>
+  
+  <circle cx="588" cy="385" r="50" fill="#16181c"/>
+  <circle cx="588" cy="385" r="30" fill="#b9bec6"/>
+  <circle cx="588" cy="385" r="10" fill="#6b7280"/>
+</svg>

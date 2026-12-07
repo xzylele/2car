@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 2car — เว็บซื้อขายรถมือสอง
 
-## Getting Started
+Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres, Auth, Storage)
 
-First, run the development server:
+## เริ่มต้นใช้งาน
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. ติดตั้งแพ็กเกจ
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   npm install
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. สร้างโปรเจกต์ที่ [supabase.com](https://supabase.com) แล้วเปิด **SQL Editor** รันไฟล์
+   [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
+   (สร้างตาราง, RLS, bucket `car-images` และรายชื่อยี่ห้อ)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. คัดลอก `.env.example` เป็น `.env.local` แล้วใส่ค่า
 
-## Learn More
+   | ตัวแปร | ที่มา |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Project Settings › Data API |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings › API Keys (`sb_publishable_…`) |
+   | `NEXT_PUBLIC_SITE_URL` | URL จริงของเว็บ (ใช้ใน sitemap / SEO) |
+   | `NEXT_PUBLIC_AUTH_GOOGLE` | `true` เมื่อเปิด Google provider ใน Supabase แล้ว |
 
-To learn more about Next.js, take a look at the following resources:
+   ห้ามใส่ secret key (`sb_secret_…`) ในตัวแปร `NEXT_PUBLIC_`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. ใน Supabase › Authentication › URL Configuration เพิ่ม Redirect URL
+   `http://localhost:3000/**` (และโดเมนจริงตอน deploy)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+5. รัน
 
-## Deploy on Vercel
+   ```bash
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+ถ้ายังไม่ได้ใส่ค่า Supabase เว็บจะทำงานใน **โหมดตัวอย่าง** ด้วยข้อมูลรถจำลองจาก `src/lib/mock-cars.ts`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## โครงสร้างหลัก
+
+| ส่วน | ไฟล์ |
+| --- | --- |
+| ค้นหา / ฟิลเตอร์ | `src/app/cars/page.tsx` |
+| รายละเอียดรถ + JSON-LD | `src/app/cars/[id]/page.tsx` |
+| หน้ายี่ห้อ / รุ่น (SEO) | `src/app/brands/` |
+| ลงขาย / แก้ไข | `src/app/sell/`, `src/components/car-form.tsx` |
+| ประกาศของฉัน / รถที่ชอบ | `src/app/my/` |
+| Query ข้อมูล | `src/lib/cars.ts` |
+| Supabase client | `src/lib/supabase/` |
