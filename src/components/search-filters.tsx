@@ -115,6 +115,19 @@ export function SearchFilters({
       </select>
 
       {!compact && (
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-ln bg-card px-3 py-2.5 text-sm text-tx hover:border-ac/60">
+          <input
+            type="checkbox"
+            name="verified"
+            value="1"
+            defaultChecked={filters.verified}
+            className="size-4 accent-ac"
+          />
+          เฉพาะผู้ขายแนะนำ
+        </label>
+      )}
+
+      {!compact && (
         <select name="sort" defaultValue={filters.sort ?? "latest"} className={field} aria-label="เรียงตาม">
           <option value="latest">ลงประกาศล่าสุด</option>
           <option value="price_asc">ราคาต่ำ → สูง</option>

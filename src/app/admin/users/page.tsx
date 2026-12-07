@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { requireAdmin } from "@/lib/admin";
 import { formatNumber } from "@/lib/format";
-import { banUser, unbanUser } from "../actions";
+import { VerifiedBadge } from "@/components/seller-trust";
+import { banUser, setSellerVerified, unbanUser } from "../actions";
 import { Badge, Empty, dateTime } from "../parts";
 import { ActionButton } from "../ui";
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "ผู้ใช้" };
 
 const FILTERS = [
   { value: "all", label: "ทั้งหมด" },
+  { value: "verified", label: "ผู้ขายแนะนำ" },
   { value: "banned", label: "ถูกระงับ" },
 ];
 const LIMIT = 100;
@@ -25,6 +27,7 @@ type UserRow = {
   role: "user" | "dealer" | "admin";
   banned_at: string | null;
   banned_reason: string | null;
+  verified_at?: string | null;
   created_at: string;
   avatar_path?: string | null;
   cars: { count: number }[];
@@ -47,7 +50,7 @@ export default function AdminUsersPage({ searchParams }: PageProps<"/admin/users
 async function UserList({ searchParams }: { searchParams: PageProps<"/admin/users">["searchParams"] }) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
-  const filter = sp.filter === "banned" ? "banned" : "all";
+  const filter = sp.filter === "banned" || sp.filter === "verified" ? sp.filter : "all";
   const { supabase, user: me } = await requireAdmin("/admin/users");
 
   let query = supabase
@@ -59,6 +62,7 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
     .order("created_at", { ascending: false })
     .limit(LIMIT);
   if (filter === "banned") query = query.not("banned_at", "is", null);
+  if (filter === "verified") query = query.not("verified_at", "is", null);
   const safe = q.replace(/[,()*%\\]/g, " ").trim();
   if (safe) query = query.or(`display_name.ilike.%${safe}%,phone.ilike.%${safe}%,line_id.ilike.%${safe}%`);
 
@@ -122,6 +126,7 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
                   </Link>
                   <Badge tone={u.role === "admin" ? "accent" : "muted"}>{roleLabel[u.role]}</Badge>
                   {u.id === me.id && <Badge>คุณ</Badge>}
+                  {u.verified_at && <VerifiedBadge />}
                   {u.banned_at && <Badge tone="danger">ถูกระงับ · {u.banned_reason}</Badge>}
                 </div>
                 <p className="mt-0.5 text-sm text-mu">
@@ -134,6 +139,20 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
                   </Link>
                 </p>
               </div>
+              {!u.banned_at && (
+                <form action={setSellerVerified.bind(null, u.id, !u.verified_at)}>
+                  <ActionButton
+                    tone={u.verified_at ? "default" : "accent"}
+                    confirmText={
+                      u.verified_at
+                        ? `ถอดป้าย "ผู้ขายแนะนำ" ของ ${name}?`
+                        : `ให้ป้าย "ผู้ขายแนะนำ" กับ ${name}? ป้ายจะแสดงบนประกาศทุกคันของผู้ขายนี้`
+                    }
+                  >
+                    {u.verified_at ? "ถอดป้ายแนะนำ" : "✓ ให้ป้ายผู้ขายแนะนำ"}
+                  </ActionButton>
+                </form>
+              )}
               {canBan && (
                 <div className="flex items-center gap-2">
                   {u.banned_at ? (

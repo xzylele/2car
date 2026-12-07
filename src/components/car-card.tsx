@@ -6,6 +6,7 @@ import { monthlyPayment } from "@/lib/loan";
 import { carImageUrl } from "@/lib/supabase/env";
 import { CompareButton } from "./compare-button";
 import { FavoriteButton } from "./favorite-button";
+import { VerifiedBadge } from "./seller-trust";
 import { CalendarIcon, GaugeIcon, GearIcon, PinIcon } from "./icons";
 
 export function CarCard({ car }: { car: Car }) {
@@ -87,6 +88,11 @@ export function CarCard({ car }: { car: Car }) {
           </ul>
           <p className="mt-2 flex items-center gap-1 text-xs text-mu">
             <PinIcon className="size-3.5" /> <span className="truncate">{car.province}</span>
+            {car.trust?.verified_at && (
+              <span className="ml-auto shrink-0">
+                <VerifiedBadge />
+              </span>
+            )}
           </p>
 
           <div className="mt-auto flex items-end justify-between gap-2 border-t border-ln pt-3">

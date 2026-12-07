@@ -106,3 +106,15 @@ export async function unbanUser(userId: string) {
     .eq("hidden_reason", BANNED_SELLER_REASON);
   refresh();
 }
+
+/** Give or remove the "recommended seller" badge. */
+export async function setSellerVerified(userId: string, verified: boolean) {
+  if (!isId(userId)) return;
+  const { supabase } = await requireAdmin("/admin/users");
+  const { error } = await supabase
+    .from("profiles")
+    .update({ verified_at: verified ? new Date().toISOString() : null })
+    .eq("id", userId);
+  if (error) throw new Error(error.message);
+  refresh();
+}

@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { ChatIcon, PhoneIcon, PinIcon } from "@/components/icons";
+import { SellerTrustList, VerifiedBadge } from "@/components/seller-trust";
 import { getSeller, listCars } from "@/lib/cars";
 import { formatNumber } from "@/lib/format";
 
 const LIMIT = 48;
-const memberSince = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric" });
 
 export async function generateMetadata({ params }: PageProps<"/sellers/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -46,14 +46,16 @@ async function Seller({ params }: { params: Promise<{ id: string }> }) {
       <section className="flex flex-col gap-5 rounded-2xl border border-ln bg-card p-6 sm:flex-row sm:items-center">
         <Avatar path={seller.avatar_path} name={name} size={72} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-bold">{name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-2xl font-bold">{name}</h1>
+            {seller.verified_at && <VerifiedBadge size="md" />}
+          </div>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mu">
             {seller.province && (
               <span className="flex items-center gap-1">
                 <PinIcon className="size-4" /> {seller.province}
               </span>
             )}
-            <span>สมาชิกตั้งแต่ {memberSince.format(new Date(seller.created_at))}</span>
             <span>ประกาศขาย {formatNumber(total)} คัน</span>
           </p>
         </div>
@@ -78,6 +80,12 @@ async function Seller({ params }: { params: Promise<{ id: string }> }) {
           )}
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <section className="mt-4 rounded-2xl border border-ln bg-card px-6 pb-5 pt-2">
+          <SellerTrustList sellerId={seller.id} hideBadge />
+        </section>
+      </Suspense>
 
       <h2 className="mb-4 mt-8 text-lg font-semibold">รถที่ลงขาย</h2>
       <CarGrid cars={cars} />

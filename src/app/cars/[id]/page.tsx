@@ -10,9 +10,11 @@ import { ContactLink } from "@/components/contact-link";
 import { TrackView } from "@/components/recently-viewed";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareButtons } from "@/components/share-buttons";
-import { ChatIcon, PhoneIcon } from "@/components/icons";
+import { ChatIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
 import { LoanCalculator } from "@/components/loan-calculator";
 import { ReportButton } from "@/components/report-button";
+import { SellerTrustList } from "@/components/seller-trust";
+import { getUser } from "@/lib/auth";
 import {
   type CarWithSeller,
   bodyTypeLabel,
@@ -48,6 +50,14 @@ export async function generateMetadata({ params }: PageProps<"/cars/[id]">): Pro
     robots: car.status === "sold" ? { index: false } : undefined,
   };
 }
+
+const SAFETY_TIPS = [
+  "ดูรถคันจริงก่อนจ่ายเงินทุกครั้ง อย่าโอนเงินจองหรือมัดจำให้คนที่ยังไม่เคยเจอตัว",
+  "ขอดูเล่มทะเบียน ชื่อผู้ครอบครองควรตรงกับผู้ขาย และเลขตัวถัง/เลขเครื่องตรงกับตัวรถ",
+  "ถ้ารถยังติดไฟแนนซ์ ให้ไปปิดยอดและโอนเล่มที่ไฟแนนซ์พร้อมกัน",
+  "นัดดูรถในที่สาธารณะตอนกลางวัน และพาช่างหรือคนที่รู้เรื่องรถไปด้วย",
+  "ราคาถูกกว่าตลาดมากผิดปกติ หรือผู้ขายเร่งให้โอนเงิน ให้ระวังเป็นพิเศษ",
+];
 
 // schema.org Car + Offer, so search engines can show price and availability.
 function jsonLd(car: CarWithSeller, images: string[]) {
@@ -93,8 +103,6 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
   const car = await getCar(id);
   if (!car) notFound();
 
-  // Fire-and-forget view counter.
-  void incrementCarView(car.id);
 
   const title = carTitle(car);
   const images = sortedImages(car).map((img) => carImageUrl(img.storage_path));
@@ -138,6 +146,9 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
       </nav>
 
       <TrackView car={snap} />
+      <Suspense fallback={null}>
+        <CountView carId={car.id} sellerId={car.seller_id} />
+      </Suspense>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(car, images) }}
@@ -204,6 +215,9 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
                 <span className="block text-xs text-ac2 group-hover:underline">ดูรถทั้งหมดของผู้ขายนี้ →</span>
               </span>
             </Link>
+            <Suspense fallback={null}>
+              <SellerTrustList sellerId={car.seller_id} />
+            </Suspense>
           </div>
           <div className="mt-3 grid gap-2">
             {lineHref && (
@@ -233,11 +247,6 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div className="mt-4 border-t border-ln pt-4">
             <ShareButtons title={title} />
-            {!isDemoMode && (
-              <div className="mt-4 text-center">
-                <ReportButton carId={car.id} />
-              </div>
-            )}
           </div>
         </div>
 
@@ -263,6 +272,26 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             <p className="whitespace-pre-line text-sm text-tx">{car.description}</p>
           </section>
         )}
+
+        <section className="rounded-3xl border border-ln bg-sf p-5">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <ShieldIcon className="size-5 text-ac2 dark:text-ac" /> ซื้อรถมือสองให้ปลอดภัย
+          </h2>
+          <ul className="mt-3 space-y-2 text-sm text-tx">
+            {SAFETY_TIPS.map((t) => (
+              <li key={t} className="flex gap-2">
+                <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-ac" />
+                {t}
+              </li>
+            ))}
+          </ul>
+          {!isDemoMode && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ln pt-3 text-sm text-mu">
+              เจอประกาศที่ดูผิดปกติ?
+              <ReportButton carId={car.id} />
+            </div>
+          )}
+        </section>
       </div>
       </div>
 
@@ -271,6 +300,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
       </Suspense>
     </div>
   );
+}
+
+// Counts a view unless the seller is looking at their own listing. Renders nothing.
+async function CountView({ carId, sellerId }: { carId: string; sellerId: string }) {
+  if (isDemoMode) return null;
+  const user = await getUser();
+  if (user?.id !== sellerId) void incrementCarView(carId);
+  return null;
 }
 
 // Same body type in a ±30% price band; topped up with the same brand if that is not enough.

@@ -15,6 +15,7 @@ const KEYS = [
   "fuel",
   "body",
   "province",
+  "verified",
 ] as const satisfies readonly (keyof CarFilters)[];
 
 export type SavedSearch = {
@@ -30,7 +31,8 @@ export function searchQuery(filters: CarFilters) {
   const params = new URLSearchParams();
   for (const k of KEYS) {
     const v = filters[k];
-    if (v !== undefined && v !== "") params.set(k, String(v));
+    if (v === true) params.set(k, "1");
+    else if (v !== undefined && v !== "" && v !== false) params.set(k, String(v));
   }
   return params.toString();
 }
@@ -61,5 +63,6 @@ export function describeSearch(f: CarFilters, brands: Pick<Brand, "slug" | "name
   if (f.transmission) parts.push(transmissionLabel[f.transmission]);
   if (f.fuel) parts.push(fuelLabel[f.fuel]);
   if (f.province) parts.push(f.province);
+  if (f.verified) parts.push("ผู้ขายแนะนำ");
   return parts.join(" · ") || "รถทั้งหมด";
 }

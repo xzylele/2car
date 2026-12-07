@@ -41,6 +41,7 @@ export type Car = {
   /** When the listing last went to the top of "latest" (creation or bump). */
   listed_at?: string;
   bumped_at?: string | null;
+  trust?: { verified_at: string | null } | null;
   brands: Pick<Brand, "name" | "slug">;
   car_images: CarImage[];
 };
@@ -51,6 +52,7 @@ export type Seller = {
   line_id: string | null;
   province: string | null;
   avatar_path?: string | null;
+  verified_at?: string | null;
 };
 
 export type CarWithSeller = Car & { seller_id: string; profiles: Seller };
@@ -100,7 +102,9 @@ function publicClient() {
 }
 
 // "*" so newer columns (previous_price, ...) come through once their migration has run.
-export const CAR_LIST_SELECT = "*, brands!inner(name, slug), car_images(storage_path, sort_order)";
+// trust: just the "recommended seller" flag for cards (0007_seller_trust.sql).
+export const CAR_LIST_SELECT =
+  "*, brands!inner(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey!inner(verified_at)";
 
 export const PAGE_SIZE = 24;
 
@@ -115,6 +119,8 @@ export type CarFilters = {
   fuel?: FuelType;
   body?: BodyType;
   province?: string;
+  /** Only sellers an admin marked as recommended. */
+  verified?: boolean;
   sort?: "latest" | "price_asc" | "price_desc" | "mileage_asc" | "year_desc";
   page?: number;
   /** Exact model match by slug (used by /brands/[slug]/[model]); not read from the URL query. */
@@ -149,6 +155,7 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   if (filters.fuel) query = query.eq("fuel", filters.fuel);
   if (filters.body) query = query.eq("body_type", filters.body);
   if (filters.province) query = query.eq("province", filters.province);
+  if (filters.verified) query = query.not("trust.verified_at", "is", null);
   // "d-max" matches "D-Max" and "D Max": "_" is a single-character wildcard in ILIKE.
   if (filters.modelSlug) query = query.ilike("model", filters.modelSlug.replace(/[%_\\]/g, "").replace(/-/g, "_"));
   if (filters.excludeId) query = query.neq("id", filters.excludeId);
@@ -338,6 +345,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     fuel: oneOf("fuel", ["gasoline", "diesel", "hybrid", "ev", "lpg_cng"] as const),
     body: oneOf("body", ["sedan", "hatchback", "suv", "pickup", "van", "coupe", "other"] as const),
     province: str("province"),
+    verified: str("verified") === "1" ? true : undefined,
     sort: oneOf("sort", ["latest", "price_asc", "price_desc", "mileage_asc", "year_desc"] as const),
     page: num("page"),
   };

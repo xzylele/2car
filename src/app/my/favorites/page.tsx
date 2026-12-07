@@ -27,7 +27,9 @@ async function FavoriteCars() {
   const { data, error } = await supabase
     .from("favorites")
     // "cars(*...)" so previous_price comes through once 0005_saved_searches.sql has run.
-    .select("created_at, cars(*, brands(name, slug), car_images(storage_path, sort_order))")
+    .select(
+      "created_at, cars(*, brands(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey(verified_at))",
+    )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);

@@ -18,6 +18,7 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
    และ [`0003_avatars.sql`](supabase/migrations/0003_avatars.sql) (รูปโปรไฟล์) กับ [`0004_storage_select.sql`](supabase/migrations/0004_storage_select.sql) (ให้ลบไฟล์รูปได้จริง)
    และ [`0005_saved_searches.sql`](supabase/migrations/0005_saved_searches.sql) (บันทึกการค้นหา + ติดตามราคาลด)
    และ [`0006_seller_stats.sql`](supabase/migrations/0006_seller_stats.sql) (สถิติผู้ขาย + ดันประกาศ)
+   และ [`0007_seller_trust.sql`](supabase/migrations/0007_seller_trust.sql) (ป้ายผู้ขายแนะนำ + ข้อมูลความน่าเชื่อถือ)
 
 3. คัดลอก `.env.example` เป็น `.env.local` แล้วใส่ค่า
 
