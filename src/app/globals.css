@@ -124,6 +124,17 @@ input[type="range"] {
   .toast-in {
     animation: fade-up 0.25s ease-out both;
   }
+  .sheet-fade {
+    animation: sheet-fade 0.2s ease-out both;
+  }
+  .sheet-up {
+    animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @media (min-width: 48rem) {
+    .sheet-up {
+      animation-name: sheet-left;
+    }
+  }
 }
 
 @keyframes fade-up {
@@ -132,12 +143,21 @@ input[type="range"] {
 @keyframes float {
   50% { transform: translateY(-10px); }
 }
+@keyframes sheet-fade {
+  from { opacity: 0; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@keyframes sheet-left {
+  from { transform: translateX(100%); }
+}
 @keyframes marquee {
   to { transform: translateX(-50%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fade-up, .float-a, .float-b, .marquee, .toast-in {
+  .fade-up, .float-a, .float-b, .marquee, .toast-in, .sheet-fade, .sheet-up {
     animation: none;
   }
 }

@@ -6,24 +6,63 @@ import { useEffect, useRef, useState } from "react";
 import type { Message } from "@/lib/chat";
 import { PUSH_FLAG, previewText } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/client";
+import { type Account, accountStore, unreadStore } from "@/lib/ui-store";
+import { ChatIcon } from "./icons";
 
 type Toast = { href: string; title: string; text: string };
 
 const TITLE_PREFIX = /^\(\d+\+?\) /;
 
+/** Tells the tab bar and menu sheet who is signed in (null = nobody). */
+export function AccountSetter({ account }: { account: Account | null }) {
+  useEffect(() => {
+    accountStore.set(account);
+  }, [account]);
+  return null;
+}
+
+/** "ข้อความ" link for the desktop header, with the live unread count. */
+export function MessagesLink({ initialUnread, className }: { initialUnread: number; className: string }) {
+  const live = unreadStore.use();
+  // Until the watcher has started, show the count the server rendered.
+  const unread = accountStore.use() ? live : initialUnread;
+  return (
+    <Link
+      href="/messages"
+      className={`${className} relative`}
+      title="ข้อความ"
+      aria-label={unread ? `ข้อความ (ยังไม่อ่าน ${unread})` : "ข้อความ"}
+    >
+      <ChatIcon className="size-5" />
+      {unread > 0 && (
+        <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-ac px-1 text-[11px] font-bold leading-5 text-on ring-2 ring-bg">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 /**
- * "ข้อความ" in the header, with a live count of chats that have unread messages.
- * Also alerts about new messages while the site is open: "(n)" in the tab title,
- * a small toast on other pages, and a system notification when the tab is in the background.
+ * Keeps the unread count live for the whole page (header link, tab bar badge) and alerts about
+ * new messages while the site is open: "(n)" in the tab title, a toast, and a system
+ * notification when the tab is in the background.
  */
-export function MessagesLink({ me, initialUnread, className }: { me: string; initialUnread: number; className: string }) {
-  const [unread, setUnread] = useState(initialUnread);
+export function UnreadWatcher({ account, initialUnread }: { account: Account; initialUnread: number }) {
+  const me = account.id;
+  const unread = unreadStore.use();
+  const setUnread = unreadStore.set;
   const [toast, setToast] = useState<Toast | null>(null);
   const [supabase] = useState(createClient);
   const pathname = usePathname();
   const router = useRouter();
   const pathRef = useRef(pathname);
   const names = useRef(new Map<string, string>());
+
+  useEffect(() => {
+    unreadStore.set(initialUnread);
+    accountStore.set(account);
+  }, [account, initialUnread]);
 
   useEffect(() => {
     pathRef.current = pathname;
@@ -84,7 +123,7 @@ export function MessagesLink({ me, initialUnread, className }: { me: string; ini
       clearTimeout(t);
       void supabase.removeChannel(channel);
     };
-  }, [supabase, pathname, me, router]);
+  }, [supabase, pathname, me, router, setUnread]);
 
   // "(2) 2car" in the tab title. Next rewrites <title> on navigation, so watch it and re-apply.
   useEffect(() => {
@@ -125,16 +164,7 @@ export function MessagesLink({ me, initialUnread, className }: { me: string; ini
 
   return (
     <>
-      <Link href="/messages" className={`${className} relative`} aria-label={unread ? `ข้อความ (ยังไม่อ่าน ${unread})` : "ข้อความ"}>
-        ข้อความ
-        {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-ac px-1 text-[11px] font-bold leading-5 text-on">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </Link>
-
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 sm:bottom-6 sm:justify-end">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-6 md:justify-end">
         {toast && (
           <div className="toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-ln bg-card p-3 shadow-2xl">
             <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-ac text-on">

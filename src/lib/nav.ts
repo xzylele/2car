@@ -5,3 +5,8 @@ export const NAV_ITEMS = [
   { href: "/loan", label: "คำนวณค่างวด" },
   { href: "/sell", label: "ขายรถ" },
 ];
+
+/** Pages with their own bar at the bottom on phones (contact bar, chat composer): no tab bar there. */
+export function hidesTabBar(pathname: string) {
+  return /^\/(cars|messages)\/[^/]+$/.test(pathname);
+}

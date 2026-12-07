@@ -23,7 +23,7 @@ function Bar() {
 
   return (
     <div
-      className={`fade-up fixed inset-x-0 z-40 flex justify-center px-3 ${onCarPage ? "bottom-24 lg:bottom-5" : "bottom-5"}`}
+      className={`fade-up fixed inset-x-0 z-40 flex justify-center px-3 ${onCarPage ? "bottom-24 lg:bottom-5" : "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-5"}`}
     >
       <div className="flex max-w-full items-center gap-2 rounded-full border border-ln bg-card/95 p-1.5 pl-2 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.45)] backdrop-blur-md">
         <ul className="flex items-center gap-1">

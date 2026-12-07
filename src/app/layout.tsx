@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anuphan, Prompt } from "next/font/google";
 import { CompareBar } from "@/components/compare-bar";
+import { MenuSheet, TabBar } from "@/components/mobile-nav";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { SetupNotice } from "@/components/setup-notice";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -55,6 +56,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <CompareBar />
+        <TabBar />
+        <MenuSheet />
       </body>
     </html>
   );
