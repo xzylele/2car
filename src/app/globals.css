@@ -1,10 +1,140 @@
 @import "tailwindcss";
 
+/* Dark mode follows data-theme on <html> (set before paint by the script in layout.tsx). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* 2car palette: white + orange / warm black + orange */
+:root {
+  --bg: #ffffff;
+  --sf: #fff5ee; /* soft surface */
+  --card: #ffffff;
+  --tx: #1a1410; /* text */
+  --mu: #665b53; /* muted text (≥4.5:1 on bg/sf) */
+  --ln: #f0e4da; /* lines */
+  --ac: #ff6a13; /* accent fill */
+  --ac2: #c2410c; /* accent text on light */
+  --on: #1a1410; /* text on accent */
+  --inv: #1a1410; /* inverted block */
+  --invtx: #fff5ee;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0f0d0c;
+  --sf: #1b1715;
+  --card: #161210;
+  --tx: #f7efe8;
+  --mu: #b5a89e;
+  --ln: #2d2623;
+  --ac: #ff7a2e;
+  --ac2: #ff9b5e;
+  --on: #140f0c;
+  --inv: #ff7a2e;
+  --invtx: #140f0c;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --font-sans: var(--font-plex-thai), system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-sf: var(--sf);
+  --color-card: var(--card);
+  --color-tx: var(--tx);
+  --color-mu: var(--mu);
+  --color-ln: var(--ln);
+  --color-ac: var(--ac);
+  --color-ac2: var(--ac2);
+  --color-on: var(--on);
+  --color-inv: var(--inv);
+  --color-invtx: var(--invtx);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
 }
 
 body {
-  color: var(--color-zinc-900);
+  background: var(--bg);
+  color: var(--tx);
   font-family: var(--font-sans);
+  transition: background-color 0.4s, color 0.4s;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+}
+
+input[type="range"] {
+  accent-color: var(--ac);
+}
+
+/* ---- Motion ("ลูกเล่น") ---- */
+@layer components {
+  .lift {
+    transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  }
+  .lift:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 22px 44px -22px rgb(255 106 19 / 0.55);
+    border-color: var(--ac);
+  }
+  .lift .car-pic {
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lift:hover .car-pic {
+    transform: scale(1.05);
+  }
+  .btn {
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  .btn:active {
+    transform: scale(0.96);
+  }
+  .chip {
+    border: 1.5px solid var(--ln);
+    background: var(--card);
+    color: var(--tx);
+    transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+  }
+  .chip:hover {
+    border-color: var(--ac);
+  }
+  .chip[aria-pressed="true"],
+  .chip.on {
+    background: var(--ac);
+    border-color: var(--ac);
+    color: var(--on);
+  }
+  .fade-up {
+    animation: fade-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .float-a {
+    animation: float 4s ease-in-out infinite;
+  }
+  .float-b {
+    animation: float 5s ease-in-out 0.8s infinite;
+  }
+  .marquee {
+    animation: marquee 30s linear infinite;
+  }
+  .marquee:hover {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes float {
+  50% { transform: translateY(-10px); }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up, .float-a, .float-b, .marquee {
+    animation: none;
+  }
 }

@@ -10,7 +10,7 @@ export default function FavoritesPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-2xl font-bold">รถที่ชอบ</h1>
-      <p className="mt-1 text-zinc-500">รถที่คุณกดหัวใจไว้ กดหัวใจอีกครั้งเพื่อเอาออก</p>
+      <p className="mt-1 text-mu">รถที่คุณกดหัวใจไว้ กดหัวใจอีกครั้งเพื่อเอาออก</p>
       <div className="mt-6">
         <Suspense fallback={<CarGridSkeleton count={4} />}>
           <FavoriteCars />
@@ -38,7 +38,7 @@ async function FavoriteCars() {
 
   if (cars.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-zinc-600">
+      <div className="rounded-2xl border border-dashed border-ln bg-card p-10 text-center text-mu">
         ยังไม่มีรถที่ชอบ — กดรูปหัวใจบนประกาศที่สนใจเพื่อเก็บไว้ดูทีหลัง
       </div>
     );

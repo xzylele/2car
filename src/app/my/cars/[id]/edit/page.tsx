@@ -11,12 +11,12 @@ export const metadata: Metadata = { title: "แก้ไขประกาศ" }
 export default function EditCarPage({ params }: PageProps<"/my/cars/[id]/edit">) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/my/cars" className="text-sm text-zinc-500 hover:text-blue-600">
+      <Link href="/my/cars" className="text-sm text-mu hover:text-ac2">
         ← ประกาศของฉัน
       </Link>
       <h1 className="mt-2 text-2xl font-bold">แก้ไขประกาศ</h1>
       <div className="mt-6">
-        <Suspense fallback={<div className="h-[40rem] animate-pulse rounded-2xl bg-zinc-100" />}>
+        <Suspense fallback={<div className="h-[40rem] animate-pulse rounded-2xl bg-sf" />}>
           <EditForm params={params} />
         </Suspense>
       </div>

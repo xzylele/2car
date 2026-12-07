@@ -13,13 +13,13 @@ export function FilterPanel({ children, activeCount }: { children: ReactNode; ac
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium lg:hidden"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-ln bg-card px-4 py-2.5 text-sm font-medium lg:hidden"
       >
         <FilterIcon />
         ตัวกรอง{activeCount > 0 && ` (${activeCount})`}
       </button>
       <div
-        className={`${open ? "mt-3 block" : "hidden"} rounded-2xl border border-zinc-200 bg-white p-4 lg:block`}
+        className={`${open ? "mt-3 block" : "hidden"} rounded-2xl border border-ln bg-card p-4 lg:block`}
       >
         <h2 className="mb-3 hidden font-semibold lg:block">ตัวกรอง</h2>
         {children}

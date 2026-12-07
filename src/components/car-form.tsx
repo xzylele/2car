@@ -47,8 +47,8 @@ type Photo =
   | { kind: "new"; key: string; file: File; url: string };
 
 const field =
-  "mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100";
-const labelCls = "block text-sm font-medium text-zinc-700";
+  "mt-1 w-full rounded-xl border border-ln bg-card px-3.5 py-2.5 text-sm focus:border-ac focus:outline-none focus:ring-2 focus:ring-ac/25";
+const labelCls = "block text-sm font-medium text-tx";
 const years = Array.from({ length: 40 }, (_, i) => 2026 - i);
 
 export function CarForm({
@@ -232,27 +232,27 @@ export function CarForm({
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       {/* Photos */}
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <section className="rounded-2xl border border-ln bg-card p-5">
         <h2 className="font-semibold">รูปรถ</h2>
-        <p className="mt-0.5 text-sm text-zinc-500">
+        <p className="mt-0.5 text-sm text-mu">
           รูปแรกจะเป็นรูปปก · สูงสุด {MAX_IMAGES} รูป · แนะนำ: ด้านหน้า ด้านข้าง ด้านหลัง ภายใน และเรือนไมล์
         </p>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {photos.map((p, i) => (
-            <div key={p.key} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-zinc-100">
+            <div key={p.key} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-sf">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.url} alt={`รูปที่ ${i + 1}`} className="h-full w-full object-cover" />
               {i === 0 && (
-                <span className="absolute left-1.5 top-1.5 rounded-md bg-blue-600 px-1.5 py-0.5 text-xs font-medium text-white">
+                <span className="absolute left-1.5 top-1.5 rounded-md bg-ac px-1.5 py-0.5 text-xs font-medium text-on">
                   รูปปก
                 </span>
               )}
               <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5">
                 <div className="flex gap-1">
-                  <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label="เลื่อนไปซ้าย" className="rounded-md bg-white/90 px-2 text-sm disabled:opacity-40">
+                  <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label="เลื่อนไปซ้าย" className="rounded-md bg-bg/90 px-2 text-sm disabled:opacity-40">
                     ←
                   </button>
-                  <button type="button" onClick={() => move(i, i + 1)} disabled={i === photos.length - 1} aria-label="เลื่อนไปขวา" className="rounded-md bg-white/90 px-2 text-sm disabled:opacity-40">
+                  <button type="button" onClick={() => move(i, i + 1)} disabled={i === photos.length - 1} aria-label="เลื่อนไปขวา" className="rounded-md bg-bg/90 px-2 text-sm disabled:opacity-40">
                     →
                   </button>
                 </div>
@@ -266,7 +266,7 @@ export function CarForm({
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="flex aspect-[4/3] flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-300 text-sm text-zinc-500 hover:border-blue-500 hover:text-blue-600"
+              className="flex aspect-[4/3] flex-col items-center justify-center rounded-xl border-2 border-dashed border-ln text-sm text-mu hover:border-ac hover:text-ac2"
             >
               <span className="text-2xl leading-none">+</span>
               เพิ่มรูป
@@ -284,7 +284,7 @@ export function CarForm({
       </section>
 
       {/* Car details */}
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <section className="rounded-2xl border border-ln bg-card p-5">
         <h2 className="font-semibold">ข้อมูลรถ</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className={labelCls}>
@@ -373,9 +373,9 @@ export function CarForm({
       </section>
 
       {/* Contact */}
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <section className="rounded-2xl border border-ln bg-card p-5">
         <h2 className="font-semibold">ช่องทางติดต่อ</h2>
-        <p className="mt-0.5 text-sm text-zinc-500">แสดงในทุกประกาศของคุณ ใส่อย่างน้อย 1 ช่องทาง</p>
+        <p className="mt-0.5 text-sm text-mu">แสดงในทุกประกาศของคุณ ใส่อย่างน้อย 1 ช่องทาง</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <label className={labelCls}>
             ชื่อที่แสดง
@@ -392,14 +392,14 @@ export function CarForm({
         </div>
       </section>
 
-      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
 
       <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
-        {progress && <p className="text-center text-sm text-zinc-500 sm:mr-auto">{progress}</p>}
+        {progress && <p className="text-center text-sm text-mu sm:mr-auto">{progress}</p>}
         <button
           type="submit"
           disabled={busy}
-          className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          className="rounded-xl bg-ac px-6 py-3 font-semibold text-on hover:brightness-105 disabled:opacity-60"
         >
           {busy ? "กำลังบันทึก..." : initial ? "บันทึกการแก้ไข" : "ลงประกาศ"}
         </button>

@@ -20,7 +20,7 @@ function translate(message: string) {
 }
 
 const input =
-  "w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100";
+  "w-full rounded-xl border border-ln px-3.5 py-2.5 text-sm focus:border-ac focus:outline-none focus:ring-2 focus:ring-ac/25";
 
 export function LoginForm({
   next,
@@ -97,7 +97,7 @@ export function LoginForm({
     return (
       <div className="text-center">
         <h1 className="text-xl font-bold">ตรวจสอบอีเมลของคุณ</h1>
-        <p className="mt-3 text-sm text-zinc-600">
+        <p className="mt-3 text-sm text-mu">
           เราส่งลิงก์ยืนยันไปที่ <strong>{sentTo}</strong> แล้ว กดลิงก์ในอีเมลเพื่อเปิดใช้งานบัญชี
           (ถ้าไม่เห็น ลองดูในโฟลเดอร์ Spam)
         </p>
@@ -107,7 +107,7 @@ export function LoginForm({
             setSentTo("");
             setMode("signin");
           }}
-          className="mt-6 text-sm font-medium text-blue-600 hover:underline"
+          className="mt-6 text-sm font-medium text-ac2 hover:underline"
         >
           กลับไปหน้าเข้าสู่ระบบ
         </button>
@@ -118,7 +118,7 @@ export function LoginForm({
   return (
     <>
       <h1 className="text-2xl font-bold">{mode === "signin" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}</h1>
-      <p className="mt-1 text-sm text-zinc-500">
+      <p className="mt-1 text-sm text-mu">
         {mode === "signin" ? "เข้าสู่ระบบเพื่อลงขายและจัดการประกาศของคุณ" : "สมัครฟรี ลงขายรถได้ทันที"}
       </p>
 
@@ -128,28 +128,28 @@ export function LoginForm({
             type="button"
             onClick={signInWithGoogle}
             disabled={busy}
-            className="mt-6 w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 disabled:opacity-60"
+            className="mt-6 w-full rounded-xl border border-ln px-4 py-2.5 text-sm font-medium hover:bg-sf disabled:opacity-60"
           >
             ดำเนินการต่อด้วย Google
           </button>
-          <div className="my-5 flex items-center gap-3 text-xs text-zinc-400">
-            <span className="h-px flex-1 bg-zinc-200" /> หรือ <span className="h-px flex-1 bg-zinc-200" />
+          <div className="my-5 flex items-center gap-3 text-xs text-mu">
+            <span className="h-px flex-1 bg-ln" /> หรือ <span className="h-px flex-1 bg-ln" />
           </div>
         </>
       )}
 
       <form onSubmit={onSubmit} className={`${googleEnabled ? "" : "mt-6"} space-y-3`}>
         {mode === "signup" && (
-          <label className="block text-sm font-medium text-zinc-700">
+          <label className="block text-sm font-medium text-tx">
             ชื่อที่แสดง
             <input name="name" autoComplete="name" placeholder="เช่น สมชาย หรือ ชื่อเต็นท์รถ" className={`${input} mt-1`} />
           </label>
         )}
-        <label className="block text-sm font-medium text-zinc-700">
+        <label className="block text-sm font-medium text-tx">
           อีเมล
           <input name="email" type="email" required autoComplete="email" className={`${input} mt-1`} />
         </label>
-        <label className="block text-sm font-medium text-zinc-700">
+        <label className="block text-sm font-medium text-tx">
           รหัสผ่าน
           <input
             name="password"
@@ -161,18 +161,18 @@ export function LoginForm({
           />
         </label>
 
-        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
 
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+          className="w-full rounded-xl bg-ac px-4 py-2.5 font-medium text-on hover:brightness-105 disabled:opacity-60"
         >
           {busy ? "กำลังดำเนินการ..." : mode === "signin" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
         </button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-zinc-600">
+      <p className="mt-5 text-center text-sm text-mu">
         {mode === "signin" ? "ยังไม่มีบัญชี? " : "มีบัญชีแล้ว? "}
         <button
           type="button"
@@ -180,7 +180,7 @@ export function LoginForm({
             setMode(mode === "signin" ? "signup" : "signin");
             setError("");
           }}
-          className="font-medium text-blue-600 hover:underline"
+          className="font-medium text-ac2 hover:underline"
         >
           {mode === "signin" ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
         </button>

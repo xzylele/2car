@@ -33,7 +33,7 @@ export function FavoriteButton({ carId, variant = "icon" }: { carId: string; var
         onClick={onClick}
         disabled={!ready}
         aria-pressed={active}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 px-4 py-2.5 font-medium hover:bg-zinc-50 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-ln px-4 py-2.5 font-medium hover:bg-sf disabled:opacity-60"
       >
         <Heart filled={active} className={`size-5 ${active ? "text-rose-500" : ""}`} />
         {active ? "บันทึกแล้ว" : "บันทึกรถคันนี้"}
@@ -49,9 +49,9 @@ export function FavoriteButton({ carId, variant = "icon" }: { carId: string; var
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className="rounded-full bg-white/90 p-2 shadow-sm backdrop-blur transition hover:scale-110 disabled:opacity-60"
+      className="rounded-full bg-bg/90 p-2 shadow-sm backdrop-blur transition hover:scale-110 disabled:opacity-60"
     >
-      <Heart filled={active} className={`size-5 ${active ? "text-rose-500" : "text-zinc-700"}`} />
+      <Heart filled={active} className={`size-5 ${active ? "text-rose-500" : "text-tx"}`} />
     </button>
   );
 }

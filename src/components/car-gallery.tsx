@@ -8,7 +8,7 @@ export function CarGallery({ urls, alt }: { urls: string[]; alt: string }) {
 
   if (urls.length === 0) {
     return (
-      <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-zinc-100 text-zinc-400">
+      <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-sf text-mu">
         ไม่มีรูป
       </div>
     );
@@ -16,7 +16,7 @@ export function CarGallery({ urls, alt }: { urls: string[]; alt: string }) {
 
   return (
     <div className="space-y-2">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-zinc-100">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-sf">
         <Image
           src={urls[active]}
           alt={`${alt} รูปที่ ${active + 1}`}
@@ -35,7 +35,7 @@ export function CarGallery({ urls, alt }: { urls: string[]; alt: string }) {
               onClick={() => setActive(i)}
               aria-label={`ดูรูปที่ ${i + 1}`}
               className={`relative aspect-square overflow-hidden rounded-lg ring-2 ${
-                i === active ? "ring-blue-600" : "ring-transparent"
+                i === active ? "ring-ac" : "ring-transparent"
               }`}
             >
               <Image src={url} alt="" fill sizes="96px" className="object-cover" />

@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "เข้าสู่ระบบ" }
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="mx-auto max-w-md px-4 py-12">
-      <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-        <Suspense fallback={<div className="h-80 animate-pulse rounded-lg bg-zinc-100" />}>
+      <div className="rounded-2xl border border-ln bg-card p-6 shadow-sm sm:p-8">
+        <Suspense fallback={<div className="h-80 animate-pulse rounded-lg bg-sf" />}>
           <LoginFormWithParams searchParams={searchParams} />
         </Suspense>
       </div>

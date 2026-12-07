@@ -111,14 +111,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 lg:pb-8">
-      <nav className="mb-4 text-sm text-zinc-500" aria-label="breadcrumb">
-        <Link href="/" className="hover:text-blue-600">หน้าแรก</Link>
+      <nav className="mb-4 text-sm text-mu" aria-label="breadcrumb">
+        <Link href="/" className="hover:text-ac2">หน้าแรก</Link>
         <span className="mx-1.5">/</span>
-        <Link href="/cars" className="hover:text-blue-600">ค้นหารถ</Link>
+        <Link href="/cars" className="hover:text-ac2">ค้นหารถ</Link>
         <span className="mx-1.5">/</span>
-        <Link href={`/brands/${car.brands.slug}`} className="hover:text-blue-600">{car.brands.name}</Link>
+        <Link href={`/brands/${car.brands.slug}`} className="hover:text-ac2">{car.brands.name}</Link>
         <span className="mx-1.5">/</span>
-        <Link href={`/brands/${car.brands.slug}/${slugify(car.model)}`} className="hover:text-blue-600">{car.model}</Link>
+        <Link href={`/brands/${car.brands.slug}/${slugify(car.model)}`} className="hover:text-ac2">{car.model}</Link>
       </nav>
 
       <script
@@ -127,13 +127,13 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
       />
 
       {/* Mobile: sticky contact bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-zinc-200 bg-white p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-ln bg-card p-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs text-zinc-500">{title}</p>
-          <p className="text-lg font-bold text-blue-700">{formatPrice(car.price)}</p>
+          <p className="truncate text-xs text-mu">{title}</p>
+          <p className="text-lg font-bold text-ac2">{formatPrice(car.price)}</p>
         </div>
         {seller?.phone && (
-          <a href={`tel:${seller.phone}`} aria-label="โทรหาผู้ขาย" className="rounded-xl border border-zinc-300 p-3">
+          <a href={`tel:${seller.phone}`} aria-label="โทรหาผู้ขาย" className="rounded-xl border border-ln p-3">
             <PhoneIcon />
           </a>
         )}
@@ -153,12 +153,12 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
       <div className="space-y-6">
         <CarGallery urls={images} alt={title} />
 
-        <section className="rounded-xl border border-zinc-200 bg-white p-4">
+        <section className="rounded-xl border border-ln bg-card p-4">
           <h2 className="mb-3 font-semibold">ข้อมูลรถ</h2>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
             {specs.map(([k, v]) => (
               <div key={k}>
-                <dt className="text-zinc-500">{k}</dt>
+                <dt className="text-mu">{k}</dt>
                 <dd className="font-medium">{v}</dd>
               </div>
             ))}
@@ -166,30 +166,30 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
         </section>
 
         {car.description && (
-          <section className="rounded-xl border border-zinc-200 bg-white p-4">
+          <section className="rounded-xl border border-ln bg-card p-4">
             <h2 className="mb-2 font-semibold">รายละเอียด</h2>
-            <p className="whitespace-pre-line text-sm text-zinc-700">{car.description}</p>
+            <p className="whitespace-pre-line text-sm text-tx">{car.description}</p>
           </section>
         )}
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
-        <div className="rounded-xl border border-zinc-200 bg-white p-4">
+        <div className="rounded-xl border border-ln bg-card p-4">
           {car.status !== "active" && (
             <span className="mb-2 inline-block rounded-md bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">
               {statusLabel[car.status]}
             </span>
           )}
           <h1 className="text-xl font-bold">{title}</h1>
-          <p className="mt-2 text-3xl font-bold text-blue-600">{formatPrice(car.price)}</p>
-          <p className="mt-1 text-xs text-zinc-400">เข้าชม {formatNumber(car.view_count)} ครั้ง</p>
+          <p className="mt-2 text-3xl font-bold text-ac2">{formatPrice(car.price)}</p>
+          <p className="mt-1 text-xs text-mu">เข้าชม {formatNumber(car.view_count)} ครั้ง</p>
 
-          <div className="mt-4 border-t border-zinc-100 pt-4">
-            <p className="text-sm text-zinc-500">ผู้ขาย</p>
-            <Link href={`/sellers/${car.seller_id}`} className="font-medium hover:text-blue-700 hover:underline">
+          <div className="mt-4 border-t border-ln pt-4">
+            <p className="text-sm text-mu">ผู้ขาย</p>
+            <Link href={`/sellers/${car.seller_id}`} className="font-medium hover:text-ac2 hover:underline">
               {seller?.display_name ?? "ไม่ระบุชื่อ"}
             </Link>
-            <Link href={`/sellers/${car.seller_id}`} className="block text-xs text-blue-600 hover:underline">
+            <Link href={`/sellers/${car.seller_id}`} className="block text-xs text-ac2 hover:underline">
               ดูรถทั้งหมดของผู้ขายนี้ →
             </Link>
           </div>
@@ -207,14 +207,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             {seller?.phone && (
               <a
                 href={`tel:${seller.phone}`}
-                className="flex items-center justify-center gap-2 rounded-xl border border-zinc-300 px-4 py-2.5 font-medium hover:bg-zinc-50"
+                className="flex items-center justify-center gap-2 rounded-xl border border-ln px-4 py-2.5 font-medium hover:bg-sf"
               >
                 <PhoneIcon /> โทร {seller.phone}
               </a>
             )}
             <FavoriteButton carId={car.id} variant="full" />
           </div>
-          <div className="mt-4 border-t border-zinc-100 pt-4">
+          <div className="mt-4 border-t border-ln pt-4">
             <ShareButtons title={title} />
           </div>
         </div>

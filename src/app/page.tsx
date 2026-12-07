@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
-import { CalculatorIcon, SearchIcon, ShieldIcon } from "@/components/icons";
+import { CalculatorIcon, SearchIcon } from "@/components/icons";
 import { SearchFilters } from "@/components/search-filters";
-import { bodyTypeLabel, getBrands, listCars } from "@/lib/cars";
+import { getBrands, listCars } from "@/lib/cars";
 
 const budgets = [
   { label: "ไม่เกิน 3 แสน", max: 300000 },
@@ -12,72 +12,23 @@ const budgets = [
   { label: "ไม่เกิน 1 ล้าน", max: 1000000 },
 ];
 
-const popularBrands = ["toyota", "honda", "isuzu", "mazda", "ford", "byd"];
-
+// Home is just the entry point: search, latest cars, and doors to the other pages.
 export default function Home() {
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-blue-700 text-white">
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(circle_at_80%_-10%,#60a5fa_0,transparent_45%),radial-gradient(circle_at_0%_120%,#1e3a8a_0,transparent_50%)]"
-        />
-        <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-12 sm:pt-16">
-          <p className="text-sm font-medium text-blue-200">ตลาดรถมือสองออนไลน์</p>
-          <h1 className="mt-2 max-w-xl text-3xl font-bold leading-tight sm:text-5xl">
-            หารถมือสองที่ใช่ ในงบที่ไหว
-          </h1>
-          <p className="mt-3 max-w-lg text-blue-100">
-            เลือกตามยี่ห้อ รุ่น งบประมาณ และจังหวัดใกล้บ้าน คุยกับผู้ขายได้ทันทีผ่าน LINE
-          </p>
+      <Hero />
 
-          <div className="mt-8 rounded-2xl bg-white p-3 shadow-xl sm:p-4">
-            <Suspense fallback={<div className="h-10 animate-pulse rounded-lg bg-zinc-100" />}>
-              <HomeSearch />
-            </Suspense>
+      <Suspense fallback={<div className="h-[62px] border-y border-ln bg-sf" />}>
+        <BrandStrip />
+      </Suspense>
+
+      <section className="mx-auto max-w-6xl px-4 pt-14">
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-ac2">อัปเดตทุกวัน</p>
+            <h2 className="text-2xl font-bold text-tx sm:text-3xl">รถลงใหม่ล่าสุด</h2>
           </div>
-
-          <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-blue-200">งบประมาณ:</span>
-            {budgets.map((b) => (
-              <Link
-                key={b.max}
-                href={`/cars?maxPrice=${b.max}`}
-                className="rounded-full bg-white/10 px-3 py-1 ring-1 ring-white/20 hover:bg-white/20"
-              >
-                {b.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Body types */}
-      <section className="mx-auto max-w-6xl px-4 pt-10">
-        <h2 className="mb-3 text-lg font-semibold">เลือกตามประเภทรถ</h2>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {Object.entries(bodyTypeLabel)
-            .filter(([v]) => v !== "other")
-            .map(([v, label]) => (
-              <Link
-                key={v}
-                href={`/cars?body=${v}`}
-                className="group rounded-xl border border-zinc-200 bg-white p-2 text-center text-sm font-medium text-zinc-700 transition hover:border-blue-500 hover:text-blue-700"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/mock/${v}-silver-1.svg`} alt="" className="mx-auto mb-1 aspect-[4/3] w-full rounded-lg object-cover" />
-                {label}
-              </Link>
-            ))}
-        </div>
-      </section>
-
-      {/* Latest */}
-      <section className="mx-auto max-w-6xl px-4 py-10">
-        <div className="mb-4 flex items-end justify-between">
-          <h2 className="text-lg font-semibold">รถลงใหม่ล่าสุด</h2>
-          <Link href="/cars" className="text-sm font-medium text-blue-600 hover:underline">
+          <Link href="/cars" className="btn shrink-0 rounded-full border-[1.5px] border-ln px-4 py-2 text-sm font-semibold text-tx hover:border-ac">
             ดูทั้งหมด →
           </Link>
         </div>
@@ -86,55 +37,125 @@ export default function Home() {
         </Suspense>
       </section>
 
-      {/* Popular brands */}
-      <section className="mx-auto max-w-6xl px-4">
-        <h2 className="mb-3 text-lg font-semibold">ยี่ห้อยอดนิยม</h2>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-          {popularBrands.map((slug) => (
-            <Link
-              key={slug}
-              href={`/brands/${slug}`}
-              className="rounded-xl border border-zinc-200 bg-white py-4 text-center font-semibold capitalize text-zinc-800 transition hover:border-blue-500 hover:text-blue-700"
-            >
-              {slug === "byd" ? "BYD" : slug}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Why */}
-      <section className="mx-auto mt-12 max-w-6xl px-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[
-            { icon: <SearchIcon />, title: "ค้นหาง่าย", text: "กรองตามงบ ปี ไมล์ เกียร์ และจังหวัด ได้ในคลิกเดียว" },
-            { icon: <CalculatorIcon />, title: "รู้ค่างวดทันที", text: "คำนวณเงินดาวน์และค่างวดประมาณการได้ในทุกประกาศ" },
-            { icon: <ShieldIcon />, title: "คุยกับผู้ขายตรง", text: "ทัก LINE หรือโทรหาผู้ขายได้เลย ไม่มีคนกลาง" },
-          ].map((f) => (
-            <div key={f.title} className="rounded-2xl border border-zinc-200 bg-white p-5">
-              <div className="mb-3 inline-flex rounded-xl bg-blue-50 p-2.5 text-blue-700">{f.icon}</div>
-              <h3 className="font-semibold">{f.title}</h3>
-              <p className="mt-1 text-sm text-zinc-600">{f.text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Seller CTA */}
-      <section className="mx-auto mt-12 max-w-6xl px-4">
-        <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-zinc-900 p-6 text-white sm:flex-row sm:items-center sm:p-8">
-          <div>
-            <h2 className="text-xl font-bold">มีรถอยากขาย?</h2>
-            <p className="mt-1 text-zinc-300">ลงประกาศฟรี ใส่รูปได้หลายรูป ผู้ซื้อทักหาคุณโดยตรง</p>
-          </div>
-          <Link
-            href="/sell"
-            className="shrink-0 rounded-xl bg-white px-5 py-3 font-semibold text-zinc-900 hover:bg-zinc-100"
-          >
-            ลงขายรถฟรี
-          </Link>
-        </div>
+      <section className="mx-auto mt-16 grid max-w-6xl gap-4 px-4 md:grid-cols-3">
+        <Link href="/brands" className="lift group rounded-3xl border border-ln bg-card p-6">
+          <span className="inline-flex rounded-2xl bg-sf p-3 text-ac2 transition-colors group-hover:bg-ac group-hover:text-on">
+            <SearchIcon />
+          </span>
+          <h3 className="mt-4 text-xl font-bold text-tx">เลือกตามยี่ห้อ</h3>
+          <p className="mt-1 text-sm text-mu">ดูรถแยกตามยี่ห้อ รุ่น และประเภท เก๋ง SUV กระบะ</p>
+          <p className="mt-4 text-sm font-semibold text-ac2">ไปหน้ายี่ห้อรถ →</p>
+        </Link>
+        <Link href="/loan" className="lift group rounded-3xl border border-ln bg-card p-6">
+          <span className="inline-flex rounded-2xl bg-sf p-3 text-ac2 transition-colors group-hover:bg-ac group-hover:text-on">
+            <CalculatorIcon />
+          </span>
+          <h3 className="mt-4 text-xl font-bold text-tx">คำนวณค่างวด</h3>
+          <p className="mt-1 text-sm text-mu">รู้เงินดาวน์และค่างวดต่อเดือนก่อนไปดูรถจริง</p>
+          <p className="mt-4 text-sm font-semibold text-ac2">ไปหน้าคำนวณ →</p>
+        </Link>
+        <Link href="/sell" className="btn group relative overflow-hidden rounded-3xl bg-inv p-6 text-invtx">
+          <span aria-hidden className="absolute -bottom-16 -right-16 size-48 rounded-full bg-ac opacity-30 blur-2xl dark:bg-bg" />
+          <span className="relative inline-flex rounded-2xl bg-ac px-3 py-1.5 text-sm font-bold text-on dark:bg-bg dark:text-ac">
+            ฟรี
+          </span>
+          <h3 className="relative mt-4 text-xl font-bold">มีรถอยากขาย?</h3>
+          <p className="relative mt-1 text-sm opacity-80">ลงประกาศฟรี ใส่รูปได้หลายรูป ผู้ซื้อทักหาคุณโดยตรง</p>
+          <p className="relative mt-4 text-sm font-semibold">ลงขายรถเลย →</p>
+        </Link>
       </section>
     </>
+  );
+}
+
+function Hero() {
+  return (
+    <section className="relative overflow-hidden">
+      <div aria-hidden className="absolute -left-40 top-20 size-96 rounded-full bg-ac opacity-10 blur-3xl" />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:pt-14 lg:grid-cols-[1.1fr_1fr]">
+        <div className="fade-up">
+          <p className="inline-flex items-center gap-2 rounded-full bg-sf px-3 py-1 text-xs font-semibold text-ac2 ring-1 ring-ln">
+            <span className="size-1.5 animate-pulse rounded-full bg-ac" />
+            ตลาดรถมือสองออนไลน์
+          </p>
+          <h1 className="mt-4 text-4xl font-extrabold leading-[1.15] text-tx sm:text-5xl lg:text-6xl">
+            รถมือสองดีๆ
+            <br />
+            <span className="relative inline-block text-ac">
+              ไม่ต้องตามหานาน
+              <svg aria-hidden viewBox="0 0 300 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full text-ac/40">
+                <path d="M2 9 Q 150 0 298 7" stroke="currentColor" strokeWidth="5" fill="none" strokeLinecap="round" />
+              </svg>
+            </span>
+          </h1>
+          <p className="mt-5 max-w-lg text-lg text-mu">
+            เลือกตามยี่ห้อ งบประมาณ และจังหวัดใกล้บ้าน คุยกับผู้ขายได้ทันทีผ่าน LINE
+          </p>
+
+          <div className="mt-7 rounded-3xl border border-ln bg-card p-3 shadow-[0_24px_60px_-30px_rgb(255_106_19/0.45)] sm:p-4">
+            <Suspense fallback={<div className="h-10 animate-pulse rounded-xl bg-sf" />}>
+              <HomeSearch />
+            </Suspense>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-mu">งบประมาณ:</span>
+            {budgets.map((b) => (
+              <Link key={b.max} href={`/cars?maxPrice=${b.max}`} className="chip rounded-full px-3.5 py-1.5 font-medium">
+                {b.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Static picture with gently floating badges (no driving animation) */}
+        <div className="relative hidden lg:block" aria-hidden>
+          <div className="relative aspect-square overflow-hidden rounded-[2.5rem] bg-ac">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_20%,rgb(255_255_255/0.35),transparent_55%)]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/mock/suv-white-1.svg"
+              alt=""
+              className="absolute inset-x-6 bottom-10 w-[calc(100%-3rem)] rounded-3xl shadow-2xl"
+            />
+          </div>
+          <div className="float-a absolute -left-6 top-12 rounded-2xl border border-ln bg-card px-4 py-3 shadow-xl">
+            <p className="text-xs text-mu">ผ่อนเริ่มต้น</p>
+            <p className="font-display text-lg font-bold text-tx">~฿4,900<span className="text-sm font-medium text-mu">/เดือน</span></p>
+          </div>
+          <div className="float-b absolute -right-4 bottom-1/3 flex items-center gap-2 rounded-2xl border border-ln bg-card px-4 py-3 shadow-xl">
+            <span className="flex size-8 items-center justify-center rounded-full bg-[#06C755] text-xs font-bold text-white">L</span>
+            <p className="text-sm font-semibold text-tx">คุยผู้ขายตรง</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+async function BrandStrip() {
+  const brands = await getBrands();
+  if (brands.length === 0) return null;
+  // Rendered twice so the marquee loops seamlessly.
+  const items = [...brands, ...brands];
+  return (
+    <div className="group relative overflow-hidden border-y border-ln bg-sf py-3">
+      <div className="marquee flex w-max gap-2">
+        {items.map((b, i) => (
+          <Link
+            key={`${b.id}-${i}`}
+            href={`/brands/${b.slug}`}
+            tabIndex={i >= brands.length ? -1 : undefined}
+            aria-hidden={i >= brands.length || undefined}
+            className="chip shrink-0 rounded-full px-5 py-2 font-display text-sm font-semibold"
+          >
+            {b.name}
+          </Link>
+        ))}
+      </div>
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-sf" />
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-sf" />
+    </div>
   );
 }
 

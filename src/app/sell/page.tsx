@@ -1,28 +1,50 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CarForm } from "@/components/car-form";
+import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
 import { getBrands, isDemoMode } from "@/lib/cars";
 
 export const metadata: Metadata = { title: "ลงขายรถ" };
 
+const steps = [
+  { title: "กรอกข้อมูลรถ", text: "ยี่ห้อ รุ่น ปี ไมล์ ราคา และจังหวัด" },
+  { title: "ใส่รูปรถ", text: "สูงสุด 10 รูป ระบบย่อขนาดให้อัตโนมัติ" },
+  { title: "ผู้ซื้อทักหาคุณ", text: "ผ่าน LINE หรือโทรตรง ไม่มีคนกลาง" },
+];
+
 export default function SellPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold">ลงขายรถ</h1>
-      <p className="mt-1 text-zinc-500">กรอกข้อมูลให้ครบ ประกาศจะแสดงบนเว็บทันทีหลังกดลงประกาศ</p>
-      <div className="mt-6">
+    <>
+      <PageHeader eyebrow="ลงประกาศฟรี" title="ขายรถกับ 2car">
+        ประกาศขึ้นบนเว็บทันทีหลังกดลงประกาศ แก้ไขหรือปิดการขายได้ตลอดเวลา
+      </PageHeader>
+
+      <div className="mx-auto max-w-3xl px-4 py-8">
+        <ol className="mb-8 grid gap-3 sm:grid-cols-3">
+          {steps.map((s, i) => (
+            <li key={s.title} className="flex gap-3 rounded-3xl border border-ln bg-card p-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ac font-display font-bold text-on">
+                {i + 1}
+              </span>
+              <span>
+                <span className="block font-semibold text-tx">{s.title}</span>
+                <span className="text-sm text-mu">{s.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
         {isDemoMode ? (
           <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
             ต้องเชื่อม Supabase ก่อนจึงจะลงขายรถได้
           </p>
         ) : (
-          <Suspense fallback={<div className="h-[40rem] animate-pulse rounded-2xl bg-zinc-100" />}>
+          <Suspense fallback={<div className="h-[40rem] animate-pulse rounded-3xl bg-sf" />}>
             <SellForm />
           </Suspense>
         )}
       </div>
-    </div>
+    </>
   );
 }
 

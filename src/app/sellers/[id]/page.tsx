@@ -42,13 +42,13 @@ async function Seller({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <section className="flex flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-6 sm:flex-row sm:items-center">
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-blue-100 text-2xl font-bold text-blue-700">
+      <section className="flex flex-col gap-5 rounded-2xl border border-ln bg-card p-6 sm:flex-row sm:items-center">
+        <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sf text-2xl font-bold text-ac2">
           {name.trim().charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-bold">{name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-500">
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mu">
             {seller.province && (
               <span className="flex items-center gap-1">
                 <PinIcon className="size-4" /> {seller.province}
@@ -72,7 +72,7 @@ async function Seller({ params }: { params: Promise<{ id: string }> }) {
           {seller.phone && (
             <a
               href={`tel:${seller.phone}`}
-              className="flex items-center gap-2 rounded-xl border border-zinc-300 px-4 py-2.5 font-medium hover:bg-zinc-50"
+              className="flex items-center gap-2 rounded-xl border border-ln px-4 py-2.5 font-medium hover:bg-sf"
             >
               <PhoneIcon /> โทร
             </a>

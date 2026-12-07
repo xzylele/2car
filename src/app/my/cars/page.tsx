@@ -12,22 +12,22 @@ import { DeleteCarButton } from "./delete-button";
 export const metadata: Metadata = { title: "ประกาศของฉัน" };
 
 const statusStyle: Record<CarStatus, string> = {
-  draft: "bg-zinc-100 text-zinc-700",
+  draft: "bg-sf text-tx",
   active: "bg-emerald-100 text-emerald-800",
   reserved: "bg-amber-100 text-amber-800",
-  sold: "bg-zinc-800 text-white",
+  sold: "bg-inv text-invtx",
 };
 
 export default function MyCarsPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">ประกาศของฉัน</h1>
-        <Link href="/sell" className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+        <Link href="/sell" className="rounded-xl bg-ac px-4 py-2 text-sm font-medium text-on hover:brightness-105">
           + ลงขายรถ
         </Link>
       </div>
-      <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-2xl bg-zinc-100" />}>
+      <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-2xl bg-sf" />}>
         <MyCarList />
       </Suspense>
     </div>
@@ -49,9 +49,9 @@ async function MyCarList() {
 
   if (cars.length === 0) {
     return (
-      <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center">
-        <p className="font-medium text-zinc-700">คุณยังไม่มีประกาศ</p>
-        <Link href="/sell" className="mt-3 inline-block text-sm font-medium text-blue-600 hover:underline">
+      <div className="mt-6 rounded-2xl border border-dashed border-ln bg-card p-10 text-center">
+        <p className="font-medium text-tx">คุณยังไม่มีประกาศ</p>
+        <Link href="/sell" className="mt-3 inline-block text-sm font-medium text-ac2 hover:underline">
           ลงขายรถคันแรก
         </Link>
       </div>
@@ -64,8 +64,8 @@ async function MyCarList() {
         const cover = sortedImages(car)[0];
         const title = carTitle(car);
         return (
-          <li key={car.id} className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 sm:flex-row">
-            <Link href={`/cars/${car.id}`} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-zinc-100 sm:w-40">
+          <li key={car.id} className="flex flex-col gap-4 rounded-2xl border border-ln bg-card p-4 sm:flex-row">
+            <Link href={`/cars/${car.id}`} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-sf sm:w-40">
               {cover && (
                 <Image src={carImageUrl(cover.storage_path)} alt={title} fill sizes="160px" className="object-cover" />
               )}
@@ -75,12 +75,12 @@ async function MyCarList() {
                 <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${statusStyle[car.status]}`}>
                   {statusLabel[car.status]}
                 </span>
-                <span className="text-xs text-zinc-400">เข้าชม {formatNumber(car.view_count)} ครั้ง</span>
+                <span className="text-xs text-mu">เข้าชม {formatNumber(car.view_count)} ครั้ง</span>
               </div>
-              <Link href={`/cars/${car.id}`} className="mt-1 block truncate font-semibold hover:text-blue-700">
+              <Link href={`/cars/${car.id}`} className="mt-1 block truncate font-semibold hover:text-ac2">
                 {title}
               </Link>
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-mu">
                 {formatPrice(car.price)} · {formatMileage(car.mileage)}
               </p>
 
@@ -89,12 +89,12 @@ async function MyCarList() {
                   .filter((s) => s !== car.status)
                   .map((s) => (
                     <form key={s} action={setCarStatus.bind(null, car.id, s)}>
-                      <button type="submit" className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50">
+                      <button type="submit" className="rounded-lg border border-ln px-3 py-1.5 text-sm hover:bg-sf">
                         {s === "active" ? "เปิดขายอีกครั้ง" : `ตั้งเป็น${statusLabel[s]}`}
                       </button>
                     </form>
                   ))}
-                <Link href={`/my/cars/${car.id}/edit`} className="rounded-lg px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50">
+                <Link href={`/my/cars/${car.id}/edit`} className="rounded-lg px-3 py-1.5 text-sm text-ac2 hover:bg-sf">
                   แก้ไข
                 </Link>
                 <DeleteCarButton carId={car.id} title={title} />

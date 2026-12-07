@@ -8,7 +8,7 @@ import {
 import { PROVINCES } from "@/lib/provinces";
 
 const field =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none";
+  "w-full rounded-xl border-[1.5px] border-ln bg-card px-3 py-2.5 text-sm text-tx transition-colors hover:border-ac/60 focus:border-ac focus:outline-none focus:ring-4 focus:ring-ac/15";
 
 const priceSteps = [100000, 200000, 300000, 500000, 700000, 1000000, 1500000, 2000000, 3000000];
 const years = Array.from({ length: 30 }, (_, i) => 2026 - i);
@@ -126,7 +126,7 @@ export function SearchFilters({
 
       <button
         type="submit"
-        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        className="btn rounded-xl bg-ac px-4 py-2.5 text-sm font-semibold text-on"
       >
         ค้นหา
       </button>

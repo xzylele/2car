@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { FilterPanel } from "@/components/filter-panel";
+import { PageHeader } from "@/components/page-header";
 import { SearchFilters } from "@/components/search-filters";
 import { PAGE_SIZE, getBrands, listCars, parseFilters } from "@/lib/cars";
 import { formatNumber } from "@/lib/format";
@@ -15,10 +16,13 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function CarsPage({ searchParams }: PageProps<"/cars">) {
   return (
+    <>
+    <PageHeader eyebrow="ค้นหารถ" title="รถมือสองพร้อมขาย">
+      กรองตามงบ ปี ไมล์ เกียร์ และจังหวัด แล้วกดดูรายละเอียดรถที่สนใจ
+    </PageHeader>
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-5 text-2xl font-bold">ค้นหารถมือสอง</h1>
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-zinc-100" />}>
+        <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-sf" />}>
           <Filters searchParams={searchParams} />
         </Suspense>
         <section>
@@ -28,6 +32,7 @@ export default function CarsPage({ searchParams }: PageProps<"/cars">) {
         </section>
       </div>
     </div>
+    </>
   );
 }
 
@@ -63,20 +68,20 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <p className="mb-4 text-sm text-zinc-600">พบ {formatNumber(total)} คัน</p>
+      <p className="mb-4 text-sm text-mu">พบ {formatNumber(total)} คัน</p>
       <CarGrid cars={cars} />
       {lastPage > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2 text-sm">
           {page > 1 && (
-            <Link href={pageHref(page - 1)} className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5">
+            <Link href={pageHref(page - 1)} className="rounded-lg border border-ln bg-card px-3 py-1.5">
               ← ก่อนหน้า
             </Link>
           )}
-          <span className="px-2 text-zinc-600">
+          <span className="px-2 text-mu">
             หน้า {page} / {lastPage}
           </span>
           {page < lastPage && (
-            <Link href={pageHref(page + 1)} className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5">
+            <Link href={pageHref(page + 1)} className="rounded-lg border border-ln bg-card px-3 py-1.5">
               ถัดไป →
             </Link>
           )}

@@ -27,20 +27,20 @@ export async function BrandListing({ brandSlug, modelSlug }: { brandSlug: string
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <nav className="mb-3 text-sm text-zinc-500" aria-label="breadcrumb">
-        <Link href="/" className="hover:text-blue-600">หน้าแรก</Link>
+      <nav className="mb-3 text-sm text-mu" aria-label="breadcrumb">
+        <Link href="/" className="hover:text-ac2">หน้าแรก</Link>
         <span className="mx-1.5">/</span>
-        <Link href="/cars" className="hover:text-blue-600">รถมือสอง</Link>
+        <Link href="/cars" className="hover:text-ac2">รถมือสอง</Link>
         <span className="mx-1.5">/</span>
         {model ? (
-          <Link href={`/brands/${brand.slug}`} className="hover:text-blue-600">{brand.name}</Link>
+          <Link href={`/brands/${brand.slug}`} className="hover:text-ac2">{brand.name}</Link>
         ) : (
           <span>{brand.name}</span>
         )}
       </nav>
 
       <h1 className="text-2xl font-bold sm:text-3xl">รถมือสอง {heading}</h1>
-      <p className="mt-1 text-zinc-600">
+      <p className="mt-1 text-mu">
         ประกาศขาย {heading} มือสอง {formatNumber(total)} คัน อัปเดตล่าสุด เลือกตามปี ราคา และจังหวัดใกล้คุณ
       </p>
 
@@ -50,9 +50,9 @@ export async function BrandListing({ brandSlug, modelSlug }: { brandSlug: string
             <Link
               key={m.slug}
               href={`/brands/${brand.slug}/${m.slug}`}
-              className="rounded-full border border-zinc-300 bg-white px-3.5 py-1.5 text-sm hover:border-blue-500 hover:text-blue-700"
+              className="rounded-full border border-ln bg-card px-3.5 py-1.5 text-sm hover:border-ac hover:text-ac2"
             >
-              {m.name} <span className="text-zinc-400">({m.count})</span>
+              {m.name} <span className="text-mu">({m.count})</span>
             </Link>
           ))}
         </div>
@@ -64,7 +64,7 @@ export async function BrandListing({ brandSlug, modelSlug }: { brandSlug: string
 
       {total > LIMIT && (
         <div className="mt-8 text-center">
-          <Link href={moreHref} className="rounded-xl border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium hover:bg-zinc-50">
+          <Link href={moreHref} className="rounded-xl border border-ln bg-card px-5 py-2.5 text-sm font-medium hover:bg-sf">
             ดูทั้งหมด {formatNumber(total)} คัน พร้อมตัวกรอง →
           </Link>
         </div>

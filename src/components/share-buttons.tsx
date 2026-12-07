@@ -33,11 +33,11 @@ export function ShareButtons({ title }: { title: string }) {
   }
 
   const btn =
-    "flex flex-1 items-center justify-center rounded-xl border border-zinc-300 px-2 py-2 text-sm font-medium hover:bg-zinc-50";
+    "flex flex-1 items-center justify-center rounded-xl border border-ln px-2 py-2 text-sm font-medium hover:bg-sf";
 
   return (
     <div>
-      <p className="mb-2 text-sm text-zinc-500">แชร์ประกาศนี้</p>
+      <p className="mb-2 text-sm text-mu">แชร์ประกาศนี้</p>
       <div className="flex gap-2">
         <button
           type="button"
