@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { MOCK_BRANDS, getMockCar, getMockSeller, listMockCars } from "./mock-cars";
+import { MOCK_BRANDS, MOCK_CARS, getMockCar, getMockSeller, listMockCars } from "./mock-cars";
 import { slugify } from "./site";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./supabase/env";
 
@@ -181,6 +181,21 @@ export async function getCar(id: string): Promise<CarWithSeller | null> {
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
   return data as unknown as CarWithSeller | null;
+}
+
+// Public listings by id, returned in the order the ids were given (unknown/hidden ids are dropped).
+export async function getCarsByIds(ids: string[]): Promise<Car[]> {
+  const valid = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/i.test(id) || isDemoMode).slice(0, 3);
+  if (valid.length === 0) return [];
+  let cars: Car[];
+  if (isDemoMode) {
+    cars = MOCK_CARS.filter((c) => valid.includes(c.id));
+  } else {
+    const { data, error } = await publicClient().from("cars").select(CAR_LIST_SELECT).in("id", valid);
+    if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+    cars = (data ?? []) as unknown as Car[];
+  }
+  return valid.map((id) => cars.find((c) => c.id === id)).filter((c): c is Car => !!c);
 }
 
 export async function getSeller(id: string): Promise<SellerProfile | null> {

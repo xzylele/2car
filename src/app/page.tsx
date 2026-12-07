@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { CalculatorIcon, SearchIcon } from "@/components/icons";
+import { RecentlyViewed } from "@/components/recently-viewed";
 import { SearchFilters } from "@/components/search-filters";
 import { getBrands, listCars } from "@/lib/cars";
 
@@ -36,6 +37,8 @@ export default function Home() {
           <LatestCars />
         </Suspense>
       </section>
+
+      <RecentlyViewed />
 
       <section className="mx-auto mt-16 grid max-w-6xl gap-4 px-4 md:grid-cols-3">
         <Link href="/brands" className="lift group rounded-3xl border border-ln bg-card p-6">

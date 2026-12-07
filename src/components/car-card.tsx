@@ -4,6 +4,7 @@ import { type Car, carTitle, fuelLabel, sortedImages, statusLabel, transmissionL
 import { formatMileage, formatNumber, formatPrice } from "@/lib/format";
 import { monthlyPayment } from "@/lib/loan";
 import { carImageUrl } from "@/lib/supabase/env";
+import { CompareButton } from "./compare-button";
 import { FavoriteButton } from "./favorite-button";
 import { CalendarIcon, GaugeIcon, GearIcon, PinIcon } from "./icons";
 
@@ -11,11 +12,25 @@ export function CarCard({ car }: { car: Car }) {
   const cover = sortedImages(car)[0];
   const name = [car.brands?.name, car.model].filter(Boolean).join(" ");
   const monthly = Math.ceil(monthlyPayment(car.price) / 100) * 100;
+  const snap = {
+    id: car.id,
+    title: [name, car.sub_model, car.year].filter(Boolean).join(" "),
+    image: cover ? carImageUrl(cover.storage_path) : null,
+    price: car.price,
+    year: car.year,
+    mileage: car.mileage,
+  };
 
   return (
     <div className="lift group relative flex flex-col overflow-hidden rounded-3xl border border-ln bg-card">
       <div className="absolute right-3 top-3 z-10">
         <FavoriteButton carId={car.id} />
+      </div>
+      {/* Same box as the photo, so the compare chip sits on its bottom edge */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 aspect-[4/3]">
+        <div className="pointer-events-auto absolute bottom-3 right-3">
+          <CompareButton car={snap} />
+        </div>
       </div>
       <Link href={`/cars/${car.id}`} className="flex h-full flex-col">
         <div className="relative aspect-[4/3] overflow-hidden bg-sf">

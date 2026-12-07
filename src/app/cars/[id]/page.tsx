@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CarGallery } from "@/components/car-gallery";
 import { CarGrid } from "@/components/car-card";
+import { CompareButton } from "@/components/compare-button";
+import { TrackView } from "@/components/recently-viewed";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareButtons } from "@/components/share-buttons";
 import { ChatIcon, PhoneIcon } from "@/components/icons";
@@ -94,6 +96,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
   const title = carTitle(car);
   const images = sortedImages(car).map((img) => carImageUrl(img.storage_path));
   const seller = car.profiles;
+  const snap = {
+    id: car.id,
+    title: [car.brands.name, car.model, car.sub_model, car.year].filter(Boolean).join(" "),
+    image: images[0] ?? null,
+    price: car.price,
+    year: car.year,
+    mileage: car.mileage,
+  };
 
   const specs: [string, string][] = [
     ["ยี่ห้อ", car.brands.name],
@@ -123,6 +133,7 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
         <Link href={`/brands/${car.brands.slug}/${slugify(car.model)}`} className="hover:text-ac2">{car.model}</Link>
       </nav>
 
+      <TrackView car={snap} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(car, images) }}
@@ -215,6 +226,7 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
               </a>
             )}
             <FavoriteButton carId={car.id} variant="full" />
+            <CompareButton car={snap} variant="full" />
           </div>
           <div className="mt-4 border-t border-ln pt-4">
             <ShareButtons title={title} />
