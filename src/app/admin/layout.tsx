@@ -7,6 +7,7 @@ const TABS = [
   { href: "/admin", label: "รายงาน", exact: true },
   { href: "/admin/chats", label: "รายงานแชท" },
   { href: "/admin/reviews", label: "รีวิว" },
+  { href: "/admin/contact", label: "ข้อความติดต่อ" },
   { href: "/admin/cars", label: "ประกาศทั้งหมด" },
   { href: "/admin/users", label: "ผู้ใช้" },
 ];

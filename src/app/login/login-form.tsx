@@ -178,6 +178,16 @@ export function LoginForm({
         >
           {busy ? "กำลังดำเนินการ..." : mode === "signin" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
         </button>
+        <p className="text-center text-xs leading-5 text-mu">
+          การ{mode === "signin" ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}ถือว่าคุณยอมรับ{" "}
+          <a href="/terms" target="_blank" className="underline hover:text-tx">
+            ข้อตกลงการใช้งาน
+          </a>{" "}
+          และ{" "}
+          <a href="/privacy" target="_blank" className="underline hover:text-tx">
+            นโยบายความเป็นส่วนตัว
+          </a>
+        </p>
       </form>
 
       <p className="mt-5 text-center text-sm text-mu">

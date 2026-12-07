@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { NewPasswordForm } from "@/components/new-password-form";
+import { PrivacySection } from "./privacy-section";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "แก้ไขโปรไฟล์", robots: { index: false } };
@@ -50,6 +51,7 @@ async function ProfileContent() {
         <NewPasswordForm submitLabel="เปลี่ยนรหัสผ่าน" />
       </div>
     </section>
+    <PrivacySection email={user.email ?? ""} isAdmin={data?.role === "admin"} />
     </>
   );
 }

@@ -129,6 +129,12 @@ const ACCOUNT_LINKS = [
   { href: "/my/reviews", label: "รีวิว" },
 ];
 
+const LEGAL_LINKS = [
+  { href: "/privacy", label: "นโยบายความเป็นส่วนตัว" },
+  { href: "/terms", label: "ข้อตกลงการใช้งาน" },
+  { href: "/contact", label: "ติดต่อเรา" },
+];
+
 const footLink = "-mx-2 inline-block rounded-lg px-2 py-1.5 transition-colors hover:bg-card hover:text-ac2 dark:hover:text-ac";
 
 function FooterGroup({ title, links }: { title: string; links: { href: string; label: string }[] }) {
@@ -196,8 +202,15 @@ export function SiteFooter() {
         <FooterGroup title="บัญชีของฉัน" links={ACCOUNT_LINKS} />
       </div>
       <div className="border-t border-ln">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 text-xs text-mu">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 text-xs text-mu">
           <p>© 2car · ตลาดรถมือสอง</p>
+          <nav aria-label="นโยบายและการติดต่อ" className="order-last flex w-full flex-wrap gap-x-1 sm:order-none sm:w-auto">
+            {LEGAL_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className="-ml-2 rounded-full px-2 py-1.5 transition-colors hover:bg-card hover:text-tx sm:ml-0">
+                {l.label}
+              </Link>
+            ))}
+          </nav>
           <a href="#" className="rounded-full px-3 py-1.5 font-medium transition-colors hover:bg-card hover:text-tx">
             กลับขึ้นด้านบน ↑
           </a>

@@ -155,3 +155,19 @@ export async function setReviewHidden(reviewId: string, hidden: boolean, form?: 
   if (error) throw new Error(error.message);
   refresh();
 }
+
+// Contact form messages (0013): mark handled, or open again.
+export async function setContactMessageDone(messageId: string, done: boolean) {
+  if (!isId(messageId)) return;
+  const { supabase, user } = await requireAdmin("/admin/contact");
+  const { error } = await supabase
+    .from("contact_messages")
+    .update(
+      done
+        ? { status: "done", handled_at: new Date().toISOString(), handled_by: user.id }
+        : { status: "open", handled_at: null, handled_by: null },
+    )
+    .eq("id", messageId);
+  if (error) throw new Error(error.message);
+  refresh();
+}

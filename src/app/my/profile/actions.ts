@@ -1,8 +1,11 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { DELETE_CONFIRM_TEXT } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
 import { PROVINCES } from "@/lib/provinces";
+import { CAR_IMAGES_BUCKET } from "@/lib/supabase/env";
 
 export type ProfileField = "display_name" | "phone" | "line_id" | "province";
 
@@ -63,4 +66,38 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
 
   refresh();
   return { ok: true, message: "บันทึกโปรไฟล์แล้ว", errors: {}, values: { ...submitted, phone: phone ?? "" } };
+}
+
+export type DeleteAccountResult = { ok: false; error: string };
+
+/**
+ * PDPA right to erasure: deletes the user's photo files, then the account itself
+ * (delete_my_account in 0013 removes auth.users; everything else cascades), then signs out.
+ */
+export async function deleteAccount(confirmText: string): Promise<DeleteAccountResult> {
+  if (confirmText.trim() !== DELETE_CONFIRM_TEXT) return { ok: false, error: `พิมพ์คำว่า "${DELETE_CONFIRM_TEXT}" ให้ตรง` };
+  const { supabase, user } = await requireUser("/my/profile");
+
+  // Files can't be removed from SQL: list everything under "<uid>/" (cars and avatar) and remove it.
+  const files: string[] = [];
+  const walk = async (prefix: string, depth: number) => {
+    const { data } = await supabase.storage.from(CAR_IMAGES_BUCKET).list(prefix, { limit: 1000 });
+    for (const item of data ?? []) {
+      const path = `${prefix}/${item.name}`;
+      if (item.id) files.push(path);
+      else if (depth < 3) await walk(path, depth + 1);
+    }
+  };
+  await walk(user.id, 0);
+  for (let i = 0; i < files.length; i += 100) {
+    await supabase.storage.from(CAR_IMAGES_BUCKET).remove(files.slice(i, i + 100));
+  }
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) {
+    if (error.code === "PGRST202") return { ok: false, error: "ระบบลบบัญชียังไม่พร้อม (ต้องรัน 0013_account_privacy.sql ก่อน)" };
+    return { ok: false, error: "ลบบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง หรือติดต่อทีมงาน" };
+  }
+  await supabase.auth.signOut().catch(() => {});
+  redirect("/account-deleted");
 }

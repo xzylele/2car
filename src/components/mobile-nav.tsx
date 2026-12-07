@@ -302,7 +302,19 @@ function MenuSheetInner() {
             </>
           )}
 
-          <div className="mt-4 flex items-center justify-between rounded-2xl bg-sf px-4 py-2.5">
+          <p className="mt-4 flex flex-wrap gap-x-3 gap-y-1 px-4 text-xs text-mu">
+            <Link href="/contact" onClick={close} className="hover:text-tx">
+              ติดต่อเรา
+            </Link>
+            <Link href="/privacy" onClick={close} className="hover:text-tx">
+              ความเป็นส่วนตัว
+            </Link>
+            <Link href="/terms" onClick={close} className="hover:text-tx">
+              ข้อตกลง
+            </Link>
+          </p>
+
+          <div className="mt-3 flex items-center justify-between rounded-2xl bg-sf px-4 py-2.5">
             <span className="text-sm font-medium text-tx">โหมดสว่าง / มืด</span>
             <ThemeToggle />
           </div>
