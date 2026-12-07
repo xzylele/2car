@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { FilterPanel } from "@/components/filter-panel";
 import { PageHeader } from "@/components/page-header";
+import { Pagination } from "@/components/pagination";
 import { SaveSearchButton } from "@/components/save-search-button";
 import { SearchFilters } from "@/components/search-filters";
 import { getUser } from "@/lib/auth";
@@ -83,23 +83,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         </Suspense>
       </div>
       <CarGrid cars={cars} />
-      {lastPage > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-2 text-sm">
-          {page > 1 && (
-            <Link href={pageHref(page - 1)} className="rounded-lg border border-ln bg-card px-3 py-1.5">
-              ← ก่อนหน้า
-            </Link>
-          )}
-          <span className="px-2 text-mu">
-            หน้า {page} / {lastPage}
-          </span>
-          {page < lastPage && (
-            <Link href={pageHref(page + 1)} className="rounded-lg border border-ln bg-card px-3 py-1.5">
-              ถัดไป →
-            </Link>
-          )}
-        </nav>
-      )}
+      <Pagination page={Math.min(page, lastPage)} lastPage={lastPage} href={pageHref} />
     </>
   );
 }
