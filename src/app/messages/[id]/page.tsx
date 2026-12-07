@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { requireUser } from "@/lib/auth";
 import { sortedImages, statusLabel } from "@/lib/cars";
-import type { ChatPerson, Conversation, Message } from "@/lib/chat";
+import type { Appointment, ChatPerson, Conversation, Message, Offer } from "@/lib/chat";
 import { otherId } from "@/lib/chat";
 import { formatPrice } from "@/lib/format";
 import { carImageUrl } from "@/lib/supabase/env";
@@ -17,6 +17,9 @@ import { ReportChatButton } from "./report-chat-button";
 export const metadata: Metadata = { title: "แชท", robots: { index: false } };
 
 const HISTORY = 200;
+
+// Server component, rendered once per request: the time it ran is what the client hydrates with.
+const requestTime = () => Date.now();
 
 export default function ThreadPage({ params }: PageProps<"/messages/[id]">) {
   return (
@@ -34,6 +37,7 @@ export default function ThreadPage({ params }: PageProps<"/messages/[id]">) {
 type CarInfo = {
   id: string;
   price: number;
+  province: string;
   status: keyof typeof statusLabel;
   car_images: { storage_path: string; sort_order: number }[];
 };
@@ -48,7 +52,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
   // Admins can read any row through RLS, but this page is only for the two people in the chat.
   if (!c || (c.buyer_id !== user.id && c.seller_id !== user.id)) notFound();
 
-  const [otherRes, msgRes, carRes] = await Promise.all([
+  const [otherRes, msgRes, carRes, offersRes, apptRes] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", otherId(c, user.id)).maybeSingle(),
     supabase
       .from("messages")
@@ -57,8 +61,15 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
       .order("id", { ascending: false })
       .limit(HISTORY),
     c.car_id
-      ? supabase.from("cars").select("id, price, status, car_images(storage_path, sort_order)").eq("id", c.car_id).maybeSingle()
+      ? supabase
+          .from("cars")
+          .select("id, price, province, status, car_images(storage_path, sort_order)")
+          .eq("id", c.car_id)
+          .maybeSingle()
       : Promise.resolve({ data: null }),
+    // Both tables come with 0011_offers_appointments.sql; before that they error and stay empty.
+    supabase.from("offers").select("*").eq("conversation_id", c.id),
+    supabase.from("appointments").select("*").eq("conversation_id", c.id),
   ]);
   const other = otherRes.data as ChatPerson | null;
   const messages = ((msgRes.data ?? []) as Message[]).reverse();
@@ -115,6 +126,14 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
         otherName={name}
         initialMessages={messages}
         blocked={c.blocked_by ? (c.blocked_by === user.id ? "by_me" : "by_other") : null}
+        initialOffers={offersRes.error ? [] : ((offersRes.data ?? []) as Offer[])}
+        initialAppointments={apptRes.error ? [] : ((apptRes.data ?? []) as Appointment[])}
+        role={c.seller_id === user.id ? "seller" : "buyer"}
+        askingPrice={car?.price ?? null}
+        carAvailable={!!car && car.status !== "sold" && !offersRes.error}
+        carTitle={c.car_title}
+        province={car?.province ?? null}
+        now={requestTime()}
       />
     </div>
   );

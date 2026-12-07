@@ -1,10 +1,24 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MAX_MESSAGE_LENGTH, type Message, chatErrorText, clockTime, dayLabel } from "@/lib/chat";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type Appointment,
+  MAX_MESSAGE_LENGTH,
+  type Message,
+  type Offer,
+  chatErrorText,
+  clockTime,
+  dayLabel,
+} from "@/lib/chat";
 import { createClient } from "@/lib/supabase/client";
+import { AppointmentCard, OfferCard } from "./chat-cards";
+import { AppointmentPanel, OfferPanel } from "./chat-tools";
 
 type Pending = Message & { pending?: boolean };
+type PanelState = { kind: "offer"; counterOf: Offer | null } | { kind: "appointment" } | null;
+type RpcResult = { error: { message: string } | null };
+
+const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
 
 const QUICK_REPLIES = ["รถยังอยู่ไหมครับ/คะ", "ขอดูรถได้วันไหน", "ราคาต่อรองได้ไหม", "ขอรูปเพิ่มได้ไหม"];
 
@@ -13,20 +27,80 @@ export function ChatThread({
   me,
   otherName,
   initialMessages,
+  initialOffers,
+  initialAppointments,
   blocked,
+  role,
+  askingPrice,
+  carAvailable,
+  carTitle,
+  province,
+  now,
 }: {
   conversationId: string;
   me: string;
   otherName: string;
   initialMessages: Message[];
+  initialOffers: Offer[];
+  initialAppointments: Appointment[];
   blocked: "by_me" | "by_other" | null;
+  role: "buyer" | "seller";
+  /** Current listing price, or null when the listing is gone. */
+  askingPrice: number | null;
+  /** Listing still for sale (offers and appointments make sense). */
+  carAvailable: boolean;
+  carTitle: string;
+  province: string | null;
+  /** Server time at render, for "already past" labels without a hydration mismatch. */
+  now: number;
 }) {
   const [supabase] = useState(createClient);
   const [messages, setMessages] = useState<Pending[]>(initialMessages);
+  const [offers, setOffers] = useState(() => byId(initialOffers));
+  const [appointments, setAppointments] = useState(() => byId(initialAppointments));
+  const [panel, setPanel] = useState<PanelState>(null);
+  const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const tempId = useRef(-1);
+  const lastId = useRef(0);
+
+  useEffect(() => {
+    lastId.current = messages.reduce((max, m) => (m.id > max ? m.id : max), 0);
+  }, [messages]);
+
+  // Current state of every offer / appointment in this chat (cards show their latest status).
+  const refreshRefs = useCallback(async () => {
+    const [o, a] = await Promise.all([
+      supabase.from("offers").select("*").eq("conversation_id", conversationId),
+      supabase.from("appointments").select("*").eq("conversation_id", conversationId),
+    ]);
+    if (!o.error) setOffers(byId((o.data ?? []) as Offer[]));
+    if (!a.error) setAppointments(byId((a.data ?? []) as Appointment[]));
+  }, [supabase, conversationId]);
+
+  // Messages newer than the last one shown (in case realtime is slow or off).
+  const syncNew = useCallback(async () => {
+    const { data } = await supabase
+      .from("messages")
+      .select("*")
+      .eq("conversation_id", conversationId)
+      .gt("id", lastId.current)
+      .order("id");
+    if (!data?.length) return;
+    setMessages((list) => [...list, ...(data as Message[]).filter((m) => !list.some((x) => x.id === m.id))]);
+  }, [supabase, conversationId]);
+
+  async function act(run: () => PromiseLike<RpcResult>) {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await run();
+    if (err) setError(chatErrorText(err.message));
+    else setPanel(null);
+    await Promise.all([refreshRefs(), syncNew()]);
+    setBusy(false);
+  }
 
   // Live: new messages in this chat (both sides), and mark them read while the page is open.
   useEffect(() => {
@@ -39,6 +113,7 @@ export function ChatThread({
         (payload) => {
           const m = payload.new as Message;
           setMessages((list) => (list.some((x) => x.id === m.id) ? list : [...list, m]));
+          if (m.kind && m.kind !== "text") void refreshRefs();
           if (m.sender_id !== me) void supabase.rpc("mark_conversation_read", { p_conversation: conversationId });
         },
       )
@@ -46,7 +121,7 @@ export function ChatThread({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [supabase, conversationId, me]);
+  }, [supabase, conversationId, me, refreshRefs]);
 
   // Keep the newest message in view.
   useLayoutEffect(() => {
@@ -103,13 +178,52 @@ export function ChatThread({
           const mine = m.sender_id === me;
           const day = dayLabel(m.created_at);
           const showDay = i === 0 || dayLabel(messages[i - 1].created_at) !== day;
-          return (
-            <div key={m.id}>
-              {showDay && (
-                <p className="my-3 text-center text-xs text-mu">
-                  <span className="rounded-full bg-card px-3 py-1">{day}</span>
-                </p>
-              )}
+          const kind = m.kind ?? "text";
+          const offer = kind === "offer" && m.ref_id ? offers.get(m.ref_id) : undefined;
+          const appointment = kind === "appointment" && m.ref_id ? appointments.get(m.ref_id) : undefined;
+          let content: React.ReactNode;
+          if (kind === "event" || kind === "reminder") {
+            content = (
+              <p className="my-1 text-center text-xs text-mu">
+                <span className={`inline-block rounded-full px-3 py-1 ${kind === "reminder" ? "bg-ac/15 font-semibold text-tx" : "bg-card"}`}>
+                  {kind === "reminder" ? "⏰ " : `${mine ? "คุณ" : otherName}: `}
+                  {m.body} · {clockTime(m.created_at)}
+                </span>
+              </p>
+            );
+          } else if (offer || appointment) {
+            content = (
+              <div className={`flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}>
+                {mine && <span className="text-[11px] text-mu">{clockTime(m.created_at)}</span>}
+                {offer ? (
+                  <OfferCard
+                    offer={offer}
+                    me={me}
+                    otherName={otherName}
+                    askingPrice={askingPrice}
+                    busy={busy || !!blocked}
+                    onRespond={(o, action) => void act(() => supabase.rpc("respond_offer", { p_offer: o.id, p_action: action }))}
+                    onCounter={(o) => setPanel({ kind: "offer", counterOf: o })}
+                  />
+                ) : (
+                  <AppointmentCard
+                    appointment={appointment}
+                    me={me}
+                    otherName={otherName}
+                    carTitle={carTitle}
+                    busy={busy || !!blocked}
+                    now={now}
+                    onRespond={(a, action) =>
+                      void act(() => supabase.rpc("respond_appointment", { p_appointment: a.id, p_action: action }))
+                    }
+                    onReschedule={() => setPanel({ kind: "appointment" })}
+                  />
+                )}
+                {!mine && <span className="text-[11px] text-mu">{clockTime(m.created_at)}</span>}
+              </div>
+            );
+          } else {
+            content = (
               <div className={`flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}>
                 {mine && <span className="text-[11px] text-mu">{m.pending ? "กำลังส่ง" : clockTime(m.created_at)}</span>}
                 <p
@@ -121,6 +235,16 @@ export function ChatThread({
                 </p>
                 {!mine && <span className="text-[11px] text-mu">{clockTime(m.created_at)}</span>}
               </div>
+            );
+          }
+          return (
+            <div key={m.id}>
+              {showDay && (
+                <p className="my-3 text-center text-xs text-mu">
+                  <span className="rounded-full bg-card px-3 py-1">{day}</span>
+                </p>
+              )}
+              {content}
             </div>
           );
         })}
@@ -135,6 +259,58 @@ export function ChatThread({
         </p>
       ) : (
         <div className="border-t border-ln p-3">
+          {panel?.kind === "offer" && (
+            <OfferPanel
+              counterOf={panel.counterOf}
+              askingPrice={askingPrice}
+              busy={busy}
+              onClose={() => setPanel(null)}
+              onSubmit={(amount) =>
+                void act(() =>
+                  panel.counterOf
+                    ? supabase.rpc("respond_offer", { p_offer: panel.counterOf.id, p_action: "counter", p_amount: amount })
+                    : supabase.rpc("make_offer", { p_conversation: conversationId, p_amount: amount }),
+                )
+              }
+            />
+          )}
+          {panel?.kind === "appointment" && (
+            <AppointmentPanel
+              province={province}
+              busy={busy}
+              onClose={() => setPanel(null)}
+              onSubmit={(startsAt, place, note) =>
+                void act(() =>
+                  supabase.rpc("propose_appointment", {
+                    p_conversation: conversationId,
+                    p_starts_at: startsAt,
+                    p_place: place,
+                    p_note: note || null,
+                  }),
+                )
+              }
+            />
+          )}
+          {carAvailable && !panel && (
+            <div className="mb-2 flex flex-wrap gap-1.5">
+              {role === "buyer" && (
+                <button
+                  type="button"
+                  onClick={() => setPanel({ kind: "offer", counterOf: null })}
+                  className="chip rounded-full px-3 py-1 text-xs font-semibold"
+                >
+                  💰 เสนอราคา
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setPanel({ kind: "appointment" })}
+                className="chip rounded-full px-3 py-1 text-xs font-semibold"
+              >
+                📅 นัดดูรถ
+              </button>
+            </div>
+          )}
           {messages.length === 0 && (
             <div className="mb-2 flex flex-wrap gap-1.5">
               {QUICK_REPLIES.map((q) => (

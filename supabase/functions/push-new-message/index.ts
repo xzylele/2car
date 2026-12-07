@@ -11,7 +11,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
-type MessageRow = { id: number; conversation_id: string; sender_id: string; body: string };
+type MessageRow = { id: number; conversation_id: string; sender_id: string; body: string; kind?: string };
 type WebhookPayload = { type: string; table: string; record: MessageRow | null };
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -46,16 +46,25 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (!c || c.blocked_by) return Response.json({ skipped: "no chat or blocked" });
 
-  const recipient = m.sender_id === c.buyer_id ? c.seller_id : c.buyer_id;
+  // Appointment reminders (0011) go to both people; everything else to the other side.
+  const reminder = m.kind === "reminder";
+  const recipients = reminder ? [c.buyer_id, c.seller_id] : [m.sender_id === c.buyer_id ? c.seller_id : c.buyer_id];
   const [{ data: sender }, { data: subs }] = await Promise.all([
     admin.from("profiles").select("display_name").eq("id", m.sender_id).maybeSingle(),
-    admin.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", recipient),
+    admin.from("push_subscriptions").select("endpoint, p256dh, auth").in("user_id", recipients),
   ]);
   if (!subs?.length) return Response.json({ sent: 0 });
 
   const name = sender?.display_name?.trim() || "ผู้ใช้ 2car";
+  const title = reminder
+    ? "เตือนนัดดูรถ"
+    : m.kind === "offer"
+      ? `${name} เสนอราคา`
+      : m.kind === "appointment"
+        ? `${name} ขอนัดดูรถ`
+        : `ข้อความใหม่จาก ${name}`;
   const notification = JSON.stringify({
-    title: `ข้อความใหม่จาก ${name}`,
+    title,
     body: `${preview(m.body)}\n${c.car_title}`,
     url: `/messages/${m.conversation_id}`,
     tag: `chat-${m.conversation_id}`,

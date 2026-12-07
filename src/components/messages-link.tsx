@@ -75,7 +75,8 @@ export function MessagesLink({ me, initialUnread, className }: { me: string; ini
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
         setTimeout(recount, 800);
         const m = payload.new as Message;
-        if (m.sender_id !== me) void alert(m);
+        // Appointment reminders are posted under one person's name but are for both.
+        if (m.sender_id !== me || m.kind === "reminder") void alert(m);
       })
       .subscribe();
     return () => {

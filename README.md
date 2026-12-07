@@ -22,6 +22,7 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
    และ [`0008_chat.sql`](supabase/migrations/0008_chat.sql) (แชทในเว็บ)
    และ [`0009_chat_reports_push.sql`](supabase/migrations/0009_chat_reports_push.sql) (รายงานแชท, สถิติการตอบแชท, ที่เก็บ Web Push)
    และ [`0010_car_alerts.sql`](supabase/migrations/0010_car_alerts.sql) (แจ้งเตือนรถใหม่ตรงการค้นหา + รถที่ชอบลดราคา)
+   และ [`0011_offers_appointments.sql`](supabase/migrations/0011_offers_appointments.sql) (เสนอราคา + นัดดูรถในแชท, เตือนก่อนนัดด้วย pg_cron)
 
 3. คัดลอก `.env.example` เป็น `.env.local` แล้วใส่ค่า
 
@@ -60,6 +61,8 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
    และเพิ่ม HTTP header `x-webhook-secret` = ค่าเดียวกับ `WEBHOOK_SECRET`)
    - ตาราง `public.messages` › `push-new-message`
    - ตาราง `public.car_alerts` › `push-car-alerts`
+   - การเตือนก่อนนัดดูรถใช้ pg_cron (Integrations › Cron) ซึ่ง `0011` เปิดและตั้งเวลาให้ทุก 10 นาที
+     ถ้ารันแล้วขึ้น notice ว่าไม่มี pg_cron ให้เปิด Cron ในแดชบอร์ดแล้วรันบล็อกท้ายไฟล์อีกครั้ง
 5. ผู้ใช้กด "เปิดแจ้งเตือน" ที่หน้า **ข้อความ** หรือ **การค้นหาที่บันทึก** บนแต่ละเครื่อง
    แล้วเลือกเปิด/ปิดได้ทีละการค้นหา และที่หน้า **รถที่ชอบ** (ราคาลด) — รถใหม่เตือนได้ไม่เกิน 10 ครั้งต่อวันต่อคน
 
