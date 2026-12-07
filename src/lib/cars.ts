@@ -35,6 +35,9 @@ export type Car = {
   status: CarStatus;
   view_count: number;
   created_at: string;
+  /** Price before the latest cut(s); set by the database (0005_saved_searches.sql). */
+  previous_price?: number | null;
+  price_dropped_at?: string | null;
   brands: Pick<Brand, "name" | "slug">;
   car_images: CarImage[];
 };
@@ -93,8 +96,8 @@ function publicClient() {
   });
 }
 
-const CAR_LIST_SELECT =
-  "id, model, sub_model, year, price, mileage, transmission, fuel, body_type, color, province, description, status, view_count, created_at, brands!inner(name, slug), car_images(storage_path, sort_order)";
+// "*" so newer columns (previous_price, ...) come through once their migration has run.
+export const CAR_LIST_SELECT = "*, brands!inner(name, slug), car_images(storage_path, sort_order)";
 
 export const PAGE_SIZE = 24;
 
@@ -117,6 +120,8 @@ export type CarFilters = {
   excludeId?: string;
   /** Only this seller's cars (used by /sellers/[id]). */
   sellerId?: string;
+  /** Only cars listed after this ISO time (used by saved searches); not read from the URL query. */
+  createdAfter?: string;
 };
 
 export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
@@ -145,6 +150,7 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   if (filters.modelSlug) query = query.ilike("model", filters.modelSlug.replace(/[%_\\]/g, "").replace(/-/g, "_"));
   if (filters.excludeId) query = query.neq("id", filters.excludeId);
   if (filters.sellerId) query = query.eq("seller_id", filters.sellerId);
+  if (filters.createdAfter) query = query.gt("created_at", filters.createdAfter);
 
   switch (filters.sort) {
     case "price_asc":
@@ -177,7 +183,7 @@ export async function getCar(id: string): Promise<CarWithSeller | null> {
   const { data, error } = await publicClient()
     .from("cars")
     // cars↔profiles is linked twice (seller_id and via favorites): name the FK to use.
-    .select(`${CAR_LIST_SELECT}, seller_id, profiles!cars_seller_id_fkey(*)`)
+    .select(`${CAR_LIST_SELECT}, profiles!cars_seller_id_fkey(*)`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
@@ -285,6 +291,11 @@ export async function getSitemapData() {
     ...new Map(cars.map((c) => [`${c.brand}/${slugify(c.model)}`, { brand: c.brand, model: slugify(c.model) }])).values(),
   ];
   return { brands, models, cars };
+}
+
+/** How much the price was cut (0 when it was not). */
+export function priceDrop(car: Pick<Car, "price" | "previous_price">) {
+  return car.previous_price && car.previous_price > car.price ? car.previous_price - car.price : 0;
 }
 
 export function sortedImages(car: Pick<Car, "car_images">) {

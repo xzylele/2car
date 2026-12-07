@@ -4,9 +4,13 @@ import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { FilterPanel } from "@/components/filter-panel";
 import { PageHeader } from "@/components/page-header";
+import { SaveSearchButton } from "@/components/save-search-button";
 import { SearchFilters } from "@/components/search-filters";
-import { PAGE_SIZE, getBrands, listCars, parseFilters } from "@/lib/cars";
+import { getUser } from "@/lib/auth";
+import { type CarFilters, PAGE_SIZE, getBrands, isDemoMode, listCars, parseFilters } from "@/lib/cars";
 import { formatNumber } from "@/lib/format";
+import { searchQuery } from "@/lib/saved-searches";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "ค้นหารถมือสอง",
@@ -68,7 +72,12 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <p className="mb-4 text-sm text-mu">พบ {formatNumber(total)} คัน</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-mu">พบ {formatNumber(total)} คัน</p>
+        <Suspense fallback={null}>
+          <SaveSearch filters={filters} />
+        </Suspense>
+      </div>
       <CarGrid cars={cars} />
       {lastPage > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2 text-sm">
@@ -89,4 +98,28 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       )}
     </>
   );
+}
+
+// "Save this search" for the current filters; shows how many cars are new since the last visit.
+async function SaveSearch({ filters }: { filters: CarFilters }) {
+  const query = searchQuery(filters);
+  if (isDemoMode || !query) return null;
+
+  const user = await getUser();
+  let savedId: string | null = null;
+  let newCount = 0;
+  if (user) {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("saved_searches")
+      .select("id, last_seen_at")
+      .eq("user_id", user.id)
+      .eq("query", query)
+      .maybeSingle();
+    if (data) {
+      savedId = data.id as string;
+      newCount = (await listCars({ ...filters, createdAfter: data.last_seen_at as string }, 1)).total;
+    }
+  }
+  return <SaveSearchButton query={query} savedId={savedId} newCount={newCount} />;
 }

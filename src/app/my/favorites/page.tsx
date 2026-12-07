@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
+import { TagDownIcon } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
-import type { Car } from "@/lib/cars";
+import { type Car, priceDrop } from "@/lib/cars";
+import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "รถที่ชอบ" };
 
@@ -24,9 +26,8 @@ async function FavoriteCars() {
   const { supabase, user } = await requireUser("/my/favorites");
   const { data, error } = await supabase
     .from("favorites")
-    .select(
-      "created_at, cars(id, model, sub_model, year, price, mileage, transmission, fuel, body_type, color, province, description, status, view_count, created_at, brands(name, slug), car_images(storage_path, sort_order))",
-    )
+    // "cars(*...)" so previous_price comes through once 0005_saved_searches.sql has run.
+    .select("created_at, cars(*, brands(name, slug), car_images(storage_path, sort_order))")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -43,5 +44,22 @@ async function FavoriteCars() {
       </div>
     );
   }
-  return <CarGrid cars={cars} />;
+  // Price cuts first (biggest first), then the rest in the order they were saved.
+  const dropped = cars.filter((c) => priceDrop(c) > 0).sort((a, b) => priceDrop(b) - priceDrop(a));
+  const rest = cars.filter((c) => priceDrop(c) === 0);
+
+  return (
+    <>
+      {dropped.length > 0 && (
+        <div className="mb-5 flex items-center gap-3 rounded-3xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+          <TagDownIcon className="size-5 shrink-0" />
+          <p>
+            รถที่คุณชอบ <span className="font-semibold">{dropped.length} คัน</span> ลดราคาแล้ว
+            {" "}รวมลดไป ฿{formatNumber(dropped.reduce((n, c) => n + priceDrop(c), 0))}
+          </p>
+        </div>
+      )}
+      <CarGrid cars={[...dropped, ...rest]} />
+    </>
+  );
 }

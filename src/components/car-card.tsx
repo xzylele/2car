@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { type Car, carTitle, fuelLabel, sortedImages, statusLabel, transmissionLabel } from "@/lib/cars";
+import { type Car, carTitle, fuelLabel, priceDrop, sortedImages, statusLabel, transmissionLabel } from "@/lib/cars";
 import { formatMileage, formatNumber, formatPrice } from "@/lib/format";
 import { monthlyPayment } from "@/lib/loan";
 import { carImageUrl } from "@/lib/supabase/env";
@@ -12,6 +12,7 @@ export function CarCard({ car }: { car: Car }) {
   const cover = sortedImages(car)[0];
   const name = [car.brands?.name, car.model].filter(Boolean).join(" ");
   const monthly = Math.ceil(monthlyPayment(car.price) / 100) * 100;
+  const drop = priceDrop(car);
   const snap = {
     id: car.id,
     title: [name, car.sub_model, car.year].filter(Boolean).join(" "),
@@ -45,7 +46,12 @@ export function CarCard({ car }: { car: Car }) {
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-mu">ไม่มีรูป</div>
           )}
-          <div className="absolute left-3 top-3 flex gap-1">
+          <div className="absolute left-3 top-3 flex flex-wrap gap-1 pr-14">
+            {drop > 0 && (
+              <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                ลด ฿{formatNumber(drop)}
+              </span>
+            )}
             {car.status === "reserved" && (
               <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-semibold text-[#1a1410]">
                 {statusLabel.reserved}
@@ -85,6 +91,9 @@ export function CarCard({ car }: { car: Car }) {
 
           <div className="mt-auto flex items-end justify-between gap-2 border-t border-ln pt-3">
             <div>
+              {drop > 0 && (
+                <p className="text-xs text-mu line-through">{formatPrice(car.previous_price!)}</p>
+              )}
               <p className="font-display text-xl font-bold text-ac2">{formatPrice(car.price)}</p>
               <p className="text-xs text-mu">ผ่อน ~฿{formatNumber(monthly)}/เดือน</p>
             </div>

@@ -95,3 +95,21 @@ export function FilterIcon({ className = "size-4" }: IconProps) {
     </svg>
   );
 }
+
+export function BellIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z" />
+      <path d="M10 19a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
+export function TagDownIcon({ className = "size-4" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 4v13m0 0-5-5m5 5 5-5" />
+      <path d="M5 20h14" />
+    </svg>
+  );
+}

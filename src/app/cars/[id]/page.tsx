@@ -21,6 +21,7 @@ import {
   incrementCarView,
   isDemoMode,
   listCars,
+  priceDrop,
   sortedImages,
   statusLabel,
   transmissionLabel,
@@ -97,6 +98,7 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
   const title = carTitle(car);
   const images = sortedImages(car).map((img) => carImageUrl(img.storage_path));
   const seller = car.profiles;
+  const drop = priceDrop(car);
   const snap = {
     id: car.id,
     title: [car.brands.name, car.model, car.sub_model, car.year].filter(Boolean).join(" "),
@@ -178,6 +180,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           )}
           <h1 className="text-xl font-bold">{title}</h1>
           <p className="mt-2 text-3xl font-bold text-ac2">{formatPrice(car.price)}</p>
+          {drop > 0 && (
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-mu line-through">{formatPrice(car.previous_price!)}</span>
+              <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                ลดราคา ฿{formatNumber(drop)}
+              </span>
+            </p>
+          )}
           <p className="mt-1 text-xs text-mu">เข้าชม {formatNumber(car.view_count)} ครั้ง</p>
 
           <div className="mt-4 border-t border-ln pt-4">

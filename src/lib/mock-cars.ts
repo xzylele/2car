@@ -89,7 +89,8 @@ export function listMockCars(filters: CarFilters, limit: number) {
       (!filters.province || c.province === filters.province) &&
       (!filters.modelSlug || slugify(c.model) === filters.modelSlug) &&
       (!filters.excludeId || c.id !== filters.excludeId) &&
-      (!filters.sellerId || c.seller_id === filters.sellerId),
+      (!filters.sellerId || c.seller_id === filters.sellerId) &&
+      (!filters.createdAfter || c.created_at > filters.createdAfter),
   );
 
   const by = {

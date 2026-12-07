@@ -16,6 +16,7 @@ Next.js 16 (App Router, Cache Components) + Tailwind CSS 4 + Supabase (Postgres,
    แล้วรันต่อด้วย [`supabase/migrations/0002_moderation.sql`](supabase/migrations/0002_moderation.sql)
    (ระบบแจ้งรายงาน, ซ่อนประกาศ, ระงับผู้ใช้) และตั้งตัวเองเป็นแอดมินด้วยคำสั่งท้ายไฟล์นั้น
    และ [`0003_avatars.sql`](supabase/migrations/0003_avatars.sql) (รูปโปรไฟล์) กับ [`0004_storage_select.sql`](supabase/migrations/0004_storage_select.sql) (ให้ลบไฟล์รูปได้จริง)
+   และ [`0005_saved_searches.sql`](supabase/migrations/0005_saved_searches.sql) (บันทึกการค้นหา + ติดตามราคาลด)
 
 3. คัดลอก `.env.example` เป็น `.env.local` แล้วใส่ค่า
 
