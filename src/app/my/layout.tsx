@@ -5,6 +5,7 @@ const TABS = [
   { href: "/my/favorites", label: "รถที่ชอบ" },
   { href: "/my/searches", label: "การค้นหาที่บันทึก" },
   { href: "/my/appointments", label: "นัดหมาย" },
+  { href: "/my/reviews", label: "รีวิว" },
   { href: "/my/profile", label: "โปรไฟล์" },
 ];
 

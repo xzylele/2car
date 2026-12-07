@@ -15,6 +15,7 @@ import { ChatIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
 import { LoanCalculator } from "@/components/loan-calculator";
 import { MarketPriceBox } from "@/components/market-price";
 import { ReportButton } from "@/components/report-button";
+import { SellerRatingInline } from "@/components/reviews";
 import { SellerTrustList } from "@/components/seller-trust";
 import { getUser } from "@/lib/auth";
 import {
@@ -220,6 +221,11 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
                 <span className="block text-xs text-ac2 group-hover:underline">ดูรถทั้งหมดของผู้ขายนี้ →</span>
               </span>
             </Link>
+            <Suspense fallback={null}>
+              <div className="mt-2 empty:hidden">
+                <SellerRatingInline sellerId={car.seller_id} href={`/sellers/${car.seller_id}#reviews`} />
+              </div>
+            </Suspense>
             <Suspense fallback={null}>
               <SellerTrustList sellerId={car.seller_id} />
             </Suspense>

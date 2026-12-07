@@ -18,6 +18,7 @@ import { carImageUrl } from "@/lib/supabase/env";
 import { setCarStatus } from "./actions";
 import { BumpButton } from "./bump-button";
 import { DeleteCarButton } from "./delete-button";
+import { type BuyerOption, SoldButton } from "./sold-button";
 
 export const metadata: Metadata = { title: "ประกาศของฉัน" };
 
@@ -49,7 +50,7 @@ export default function MyCarsPage() {
 async function MyCarList() {
   const { supabase, user } = await requireUser("/my/cars");
   const now = new Date();
-  const [carsRes, statsRes, favRes, chatRes] = await Promise.all([
+  const [carsRes, statsRes, favRes, chatRes, buyersRes, salesRes] = await Promise.all([
     supabase
       .from("cars")
       // "*" also returns hidden_at, listed_at, bumped_at... once their migrations are applied.
@@ -69,6 +70,16 @@ async function MyCarList() {
       .eq("seller_id", user.id)
       .not("last_message_at", "is", null)
       .gte("created_at", new Date(now.getTime() - STATS_DAYS * 86_400_000).toISOString()),
+    // Everyone who chatted about my cars: the choices for "sold to".
+    supabase
+      .from("conversations")
+      .select("id, car_id, last_message_at, buyer:profiles!conversations_buyer_id_fkey(display_name, avatar_path)")
+      .eq("seller_id", user.id)
+      .not("last_message_at", "is", null)
+      .order("last_message_at", { ascending: false })
+      .limit(500),
+    // Recorded buyers and whether they reviewed (0012_reviews.sql; empty before that).
+    supabase.from("sales").select("conversation_id, car_id, reviews(id)").eq("seller_id", user.id),
   ]);
   if (carsRes.error) throw new Error(carsRes.error.message);
 
@@ -99,6 +110,34 @@ async function MyCarList() {
     if (st) st.chats += 1;
   }
 
+  type BuyerRow = {
+    id: string;
+    car_id: string | null;
+    last_message_at: string | null;
+    buyer: { display_name: string | null; avatar_path: string | null } | null;
+  };
+  const buyers = new Map<string, BuyerOption[]>();
+  for (const b of (buyersRes.data ?? []) as unknown as BuyerRow[]) {
+    if (!b.car_id) continue;
+    const list = buyers.get(b.car_id) ?? [];
+    list.push({
+      conversationId: b.id,
+      name: b.buyer?.display_name?.trim() || "ไม่ระบุชื่อ",
+      avatarPath: b.buyer?.avatar_path ?? null,
+      lastAt: b.last_message_at,
+    });
+    buyers.set(b.car_id, list);
+  }
+  const salesReady = !salesRes.error;
+  const sales = new Map(
+    ((salesRes.data ?? []) as unknown as { conversation_id: string; car_id: string | null; reviews: unknown }[])
+      .filter((r) => r.car_id)
+      .map((r) => [
+        r.car_id as string,
+        { soldTo: r.conversation_id, reviewed: Array.isArray(r.reviews) ? r.reviews.length > 0 : !!r.reviews },
+      ]),
+  );
+
   const live = cars.filter((c) => (c.status === "active" || c.status === "reserved") && !c.hidden_at).length;
   const all = [...stats.values()];
   const sum = (f: (s: CarStats) => number) => all.reduce((n, s) => n + f(s), 0);
@@ -121,7 +160,13 @@ async function MyCarList() {
 
       <ul className="mt-6 space-y-3">
         {cars.map((car) => (
-          <CarRow key={car.id} car={car} stats={stats.get(car.id)} now={now} />
+          <CarRow
+            key={car.id}
+            car={car}
+            stats={stats.get(car.id)}
+            now={now}
+            sold={salesReady ? { buyers: buyers.get(car.id) ?? [], ...(sales.get(car.id) ?? { soldTo: null, reviewed: false }) } : null}
+          />
         ))}
       </ul>
     </>
@@ -170,7 +215,9 @@ function waitLabel(car: MyCar, now: Date) {
   return h >= 1 ? `${h} ชม.` : `${Math.max(1, Math.ceil(ms / 60_000))} นาที`;
 }
 
-function CarRow({ car, stats, now }: { car: MyCar; stats?: CarStats; now: Date }) {
+type SoldInfo = { buyers: BuyerOption[]; soldTo: string | null; reviewed: boolean };
+
+function CarRow({ car, stats, now, sold }: { car: MyCar; stats?: CarStats; now: Date; sold: SoldInfo | null }) {
   const cover = sortedImages(car)[0];
   const title = carTitle(car);
   const live = (car.status === "active" || car.status === "reserved") && !car.hidden_at;
@@ -226,8 +273,18 @@ function CarRow({ car, stats, now }: { car: MyCar; stats?: CarStats; now: Date }
 
         <div className="mt-3 flex flex-wrap items-center gap-1">
           {live && stats && <BumpButton carId={car.id} waitLabel={waitLabel(car, now)} />}
+          {sold && (
+            <SoldButton
+              carId={car.id}
+              title={title}
+              buyers={sold.buyers}
+              soldTo={sold.soldTo}
+              isSold={car.status === "sold"}
+              reviewed={sold.reviewed}
+            />
+          )}
           {(["active", "reserved", "sold"] as const)
-            .filter((s) => s !== car.status)
+            .filter((s) => s !== car.status && !(sold && s === "sold"))
             .map((s) => (
               <form key={s} action={setCarStatus.bind(null, car.id, s)}>
                 <button type="submit" className="rounded-lg border border-ln px-3 py-1.5 text-sm hover:bg-sf">

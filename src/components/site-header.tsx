@@ -126,6 +126,7 @@ const ACCOUNT_LINKS = [
   { href: "/my/appointments", label: "นัดหมาย" },
   { href: "/my/favorites", label: "รถที่ชอบ" },
   { href: "/my/searches", label: "การค้นหาที่บันทึก" },
+  { href: "/my/reviews", label: "รีวิว" },
 ];
 
 const footLink = "-mx-2 inline-block rounded-lg px-2 py-1.5 transition-colors hover:bg-card hover:text-ac2 dark:hover:text-ac";
@@ -157,20 +158,20 @@ export function SiteFooter() {
             <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-ac/25 blur-3xl" />
             <div className="relative">
               <p className="font-display text-2xl font-bold">
-                มีรถอยากขาย? <span className="text-ac">ลงประกาศฟรี</span>
+                มีรถอยากขาย? <span className="text-ac dark:text-white">ลงประกาศฟรี</span>
               </p>
               <p className="mt-1.5 text-sm opacity-75">ใส่รูปและรายละเอียดไม่กี่นาที ผู้ซื้อทักแชทหาคุณได้ทันที พร้อมราคาประเมินตลาดช่วยตั้งราคา</p>
             </div>
             <div className="relative mt-5 flex shrink-0 flex-wrap gap-2 md:mt-0">
               <Link
                 href="/sell"
-                className="btn inline-flex items-center gap-1.5 rounded-full bg-ac py-3 pl-5 pr-6 text-sm font-semibold text-on shadow-[0_10px_24px_-12px_rgb(255_106_19/0.9)]"
+                className="btn inline-flex items-center gap-1.5 rounded-full bg-ac py-3 pl-5 pr-6 text-sm font-semibold text-on shadow-[0_10px_24px_-12px_rgb(255_106_19/0.9)] dark:bg-invtx dark:text-white dark:shadow-none"
               >
                 <PlusIcon className="size-[18px]" /> ลงขายรถฟรี
               </Link>
               <Link
                 href="/estimate"
-                className="btn inline-flex items-center rounded-full border-[1.5px] border-current/25 px-5 py-3 text-sm font-semibold hover:border-ac"
+                className="btn inline-flex items-center rounded-full border-[1.5px] border-current/25 px-5 py-3 text-sm font-semibold hover:border-ac dark:hover:border-current"
               >
                 ประเมินราคารถ
               </Link>

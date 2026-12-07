@@ -52,7 +52,7 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
   // Admins can read any row through RLS, but this page is only for the two people in the chat.
   if (!c || (c.buyer_id !== user.id && c.seller_id !== user.id)) notFound();
 
-  const [otherRes, msgRes, carRes, offersRes, apptRes] = await Promise.all([
+  const [otherRes, msgRes, carRes, offersRes, apptRes, saleRes] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", otherId(c, user.id)).maybeSingle(),
     supabase
       .from("messages")
@@ -70,7 +70,11 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
     // Both tables come with 0011_offers_appointments.sql; before that they error and stay empty.
     supabase.from("offers").select("*").eq("conversation_id", c.id),
     supabase.from("appointments").select("*").eq("conversation_id", c.id),
+    // 0012_reviews.sql: was the car sold to this buyer, and did they review the seller?
+    supabase.from("sales").select("conversation_id, reviews(rating)").eq("conversation_id", c.id).maybeSingle(),
   ]);
+  const sale = saleRes.error ? null : (saleRes.data as { reviews: { rating: number } | { rating: number }[] | null } | null);
+  const saleReview = sale ? (Array.isArray(sale.reviews) ? sale.reviews[0] : sale.reviews) : null;
   const other = otherRes.data as ChatPerson | null;
   const messages = ((msgRes.data ?? []) as Message[]).reverse();
   const car = carRes.data as CarInfo | null;
@@ -119,6 +123,27 @@ async function Thread({ params }: { params: Promise<{ id: string }> }) {
           </form>
         )}
       </header>
+
+      {sale && (
+        <Link
+          href="/my/reviews"
+          className="flex items-center gap-2 border-b border-ln bg-amber-400/10 px-4 py-2.5 text-sm text-tx transition-colors hover:bg-amber-400/20"
+        >
+          <span aria-hidden>⭐</span>
+          <span className="min-w-0 flex-1 truncate">
+            {c.buyer_id === user.id
+              ? saleReview
+                ? `คุณให้คะแนนผู้ขาย ${saleReview.rating} ดาวแล้ว`
+                : "ผู้ขายยืนยันว่าขายรถคันนี้ให้คุณแล้ว — ให้คะแนนผู้ขายหน่อย"
+              : saleReview
+                ? `ผู้ซื้อให้คะแนนคุณ ${saleReview.rating} ดาว`
+                : "คุณยืนยันว่าขายรถคันนี้ให้ผู้ซื้อคนนี้แล้ว รอผู้ซื้อรีวิว"}
+          </span>
+          <span className="shrink-0 font-semibold text-ac2 dark:text-ac">
+            {c.buyer_id === user.id ? (saleReview ? "ดู / แก้ไข →" : "รีวิวเลย →") : saleReview ? "ตอบรีวิว →" : ""}
+          </span>
+        </Link>
+      )}
 
       <ChatThread
         conversationId={c.id}

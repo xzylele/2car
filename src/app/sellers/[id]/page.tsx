@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { ChatIcon, PhoneIcon, PinIcon } from "@/components/icons";
+import { SellerRatingInline, SellerReviews } from "@/components/reviews";
 import { SellerTrustList, VerifiedBadge } from "@/components/seller-trust";
 import { getSeller, listCars } from "@/lib/cars";
 import { formatNumber } from "@/lib/format";
@@ -58,6 +59,11 @@ async function Seller({ params }: { params: Promise<{ id: string }> }) {
             )}
             <span>ประกาศขาย {formatNumber(total)} คัน</span>
           </p>
+          <Suspense fallback={null}>
+            <div className="mt-2 empty:hidden">
+              <SellerRatingInline sellerId={seller.id} href="#reviews" />
+            </div>
+          </Suspense>
         </div>
         <div className="flex gap-2">
           {lineHref && (
@@ -89,6 +95,12 @@ async function Seller({ params }: { params: Promise<{ id: string }> }) {
 
       <h2 className="mb-4 mt-8 text-lg font-semibold">รถที่ลงขาย</h2>
       <CarGrid cars={cars} />
+
+      <Suspense fallback={<div className="mt-8 h-40 animate-pulse rounded-2xl bg-sf" />}>
+        <div className="mt-8">
+          <SellerReviews sellerId={seller.id} sellerName={name} />
+        </div>
+      </Suspense>
     </>
   );
 }

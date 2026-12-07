@@ -142,3 +142,16 @@ export async function reopenChatReport(reportId: string) {
   if (error && error.code !== "23505") throw new Error(error.message);
   refresh();
 }
+
+// Hide a review that breaks the rules (rude, personal data, not about the sale), or show it again.
+export async function setReviewHidden(reviewId: string, hidden: boolean, form?: FormData) {
+  if (!isId(reviewId)) return;
+  const { supabase } = await requireAdmin("/admin/reviews");
+  const { error } = await supabase.rpc("set_review_hidden", {
+    p_review: reviewId,
+    p_hidden: hidden,
+    p_reason: hidden ? reasonFrom(form, "ไม่เป็นไปตามกฎการรีวิว") : null,
+  });
+  if (error) throw new Error(error.message);
+  refresh();
+}
