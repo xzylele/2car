@@ -47,7 +47,7 @@ export function CarCard({ car }: { car: Car }) {
           )}
           <div className="absolute left-3 top-3 flex gap-1">
             {car.status === "reserved" && (
-              <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-semibold text-white">
+              <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-semibold text-[#1a1410]">
                 {statusLabel.reserved}
               </span>
             )}
@@ -57,7 +57,7 @@ export function CarCard({ car }: { car: Car }) {
               </span>
             )}
             {(car.fuel === "ev" || car.fuel === "hybrid") && (
-              <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+              <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-semibold text-white">
                 {fuelLabel[car.fuel]}
               </span>
             )}

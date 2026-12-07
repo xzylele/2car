@@ -37,7 +37,7 @@ export default function LoanPage() {
         <div className="mt-10 grid gap-4 sm:grid-cols-3">
           {tips.map((t, i) => (
             <div key={t.title} className="lift rounded-3xl border border-ln bg-card p-5">
-              <span className="font-display text-3xl font-bold text-ac">0{i + 1}</span>
+              <span className="font-display text-3xl font-bold text-ac2 dark:text-ac">0{i + 1}</span>
               <h2 className="mt-2 font-semibold text-tx">{t.title}</h2>
               <p className="mt-1 text-sm text-mu">{t.text}</p>
             </div>

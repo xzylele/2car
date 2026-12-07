@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "ลงขายรถ" };
 
 const steps = [
   { title: "กรอกข้อมูลรถ", text: "ยี่ห้อ รุ่น ปี ไมล์ ราคา และจังหวัด" },
-  { title: "ใส่รูปรถ", text: "สูงสุด 10 รูป ระบบย่อขนาดให้อัตโนมัติ" },
+  { title: "ใส่รูปรถ", text: "สูงสุด 20 รูป ระบบย่อขนาดให้อัตโนมัติ" },
   { title: "ผู้ซื้อทักหาคุณ", text: "ผ่าน LINE หรือโทรตรง ไม่มีคนกลาง" },
 ];
 
@@ -36,7 +36,7 @@ export default function SellPage() {
           ))}
         </ol>
         {isDemoMode ? (
-          <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="rounded-xl bg-amber-500/15 p-4 text-sm text-amber-900 dark:text-amber-200">
             ต้องเชื่อม Supabase ก่อนจึงจะลงขายรถได้
           </p>
         ) : (

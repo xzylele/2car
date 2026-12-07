@@ -163,34 +163,16 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-      <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:grid-rows-[auto_1fr]">
+      <div className="lg:col-start-1">
         <CarGallery urls={images} alt={title} />
-
-        <section className="rounded-xl border border-ln bg-card p-4">
-          <h2 className="mb-3 font-semibold">ข้อมูลรถ</h2>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-            {specs.map(([k, v]) => (
-              <div key={k}>
-                <dt className="text-mu">{k}</dt>
-                <dd className="font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {car.description && (
-          <section className="rounded-xl border border-ln bg-card p-4">
-            <h2 className="mb-2 font-semibold">รายละเอียด</h2>
-            <p className="whitespace-pre-line text-sm text-tx">{car.description}</p>
-          </section>
-        )}
       </div>
 
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
-        <div className="rounded-xl border border-ln bg-card p-4">
+      {/* Mobile: right after the photos, so name and price come first. Desktop: sticky right column. */}
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-fit lg:self-start">
+        <div className="rounded-3xl border border-ln bg-card p-5">
           {car.status !== "active" && (
-            <span className="mb-2 inline-block rounded-md bg-amber-500 px-2 py-0.5 text-xs font-medium text-white">
+            <span className="mb-2 inline-block rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-semibold text-[#1a1410]">
               {statusLabel[car.status]}
             </span>
           )}
@@ -244,6 +226,27 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
 
         <LoanCalculator price={car.price} />
       </aside>
+
+      <div className="space-y-6 lg:col-start-1">
+        <section className="rounded-3xl border border-ln bg-card p-5">
+          <h2 className="mb-3 font-semibold">ข้อมูลรถ</h2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+            {specs.map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-mu">{k}</dt>
+                <dd className="font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {car.description && (
+          <section className="rounded-3xl border border-ln bg-card p-5">
+            <h2 className="mb-2 font-semibold">รายละเอียด</h2>
+            <p className="whitespace-pre-line text-sm text-tx">{car.description}</p>
+          </section>
+        )}
+      </div>
       </div>
 
       <Suspense fallback={null}>

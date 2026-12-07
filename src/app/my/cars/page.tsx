@@ -13,8 +13,8 @@ export const metadata: Metadata = { title: "ประกาศของฉัน
 
 const statusStyle: Record<CarStatus, string> = {
   draft: "bg-sf text-tx",
-  active: "bg-emerald-100 text-emerald-800",
-  reserved: "bg-amber-100 text-amber-800",
+  active: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
+  reserved: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
   sold: "bg-inv text-invtx",
 };
 

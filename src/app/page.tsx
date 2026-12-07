@@ -84,7 +84,7 @@ function Hero() {
           <h1 className="mt-4 text-4xl font-extrabold leading-[1.15] text-tx sm:text-5xl lg:text-6xl">
             รถมือสองดีๆ
             <br />
-            <span className="relative inline-block text-ac">
+            <span className="relative inline-block text-ac2 dark:text-ac">
               ไม่ต้องตามหานาน
               <svg aria-hidden viewBox="0 0 300 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full text-ac/40">
                 <path d="M2 9 Q 150 0 298 7" stroke="currentColor" strokeWidth="5" fill="none" strokeLinecap="round" />
