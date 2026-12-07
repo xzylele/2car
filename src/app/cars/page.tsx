@@ -8,6 +8,7 @@ import { SaveSearchButton } from "@/components/save-search-button";
 import { SearchFilters } from "@/components/search-filters";
 import { getUser } from "@/lib/auth";
 import { type CarFilters, PAGE_SIZE, getBrands, isDemoMode, listCars, parseFilters } from "@/lib/cars";
+import { marketVerdicts } from "@/lib/market-price";
 import { formatNumber } from "@/lib/format";
 import { searchQuery } from "@/lib/saved-searches";
 import { createClient } from "@/lib/supabase/server";
@@ -56,7 +57,10 @@ async function Filters({ searchParams }: { searchParams: SearchParams }) {
 async function Results({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const filters = parseFilters(sp);
-  const { cars, total } = await listCars(filters);
+  const { cars: found, total } = await listCars(filters);
+  // "ราคาดีกว่าตลาด" badges: one extra query for the whole page.
+  const verdicts = await marketVerdicts(found);
+  const cars = found.map((c) => ({ ...c, market: verdicts.get(c.id) }));
   const page = filters.page ?? 1;
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
 

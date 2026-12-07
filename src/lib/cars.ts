@@ -42,6 +42,8 @@ export type Car = {
   listed_at?: string;
   bumped_at?: string | null;
   trust?: { verified_at: string | null } | null;
+  /** Price vs similar listings, filled in by pages that show it (src/lib/market-price.ts). */
+  market?: "good" | "fair" | "high";
   brands: Pick<Brand, "name" | "slug">;
   car_images: CarImage[];
 };

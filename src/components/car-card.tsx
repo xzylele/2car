@@ -48,6 +48,11 @@ export function CarCard({ car }: { car: Car }) {
             <div className="flex h-full items-center justify-center text-sm text-mu">ไม่มีรูป</div>
           )}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1 pr-14">
+            {car.market === "good" && (
+              <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
+                ราคาดีกว่าตลาด
+              </span>
+            )}
             {drop > 0 && (
               <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-semibold text-white">
                 ลด ฿{formatNumber(drop)}

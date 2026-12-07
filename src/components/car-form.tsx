@@ -12,6 +12,7 @@ import {
   transmissionLabel,
 } from "@/lib/cars";
 import { resizeImage } from "@/lib/image-resize";
+import { PriceHint } from "./price-hint";
 import { PROVINCES } from "@/lib/provinces";
 import { CAR_IMAGES_BUCKET, carImageUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/client";
@@ -316,6 +317,7 @@ export function CarForm({
           <label className={labelCls}>
             ราคา (บาท) *
             <input name="price" type="number" required min={1000} step={1000} inputMode="numeric" defaultValue={initial?.price} placeholder="เช่น 459000" className={field} />
+            <PriceHint brands={brands} excludeId={initial?.id} />
           </label>
           <label className={labelCls}>
             เลขไมล์ (กม.) *

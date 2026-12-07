@@ -13,6 +13,7 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { ShareButtons } from "@/components/share-buttons";
 import { ChatIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
 import { LoanCalculator } from "@/components/loan-calculator";
+import { MarketPriceBox } from "@/components/market-price";
 import { ReportButton } from "@/components/report-button";
 import { SellerTrustList } from "@/components/seller-trust";
 import { getUser } from "@/lib/auth";
@@ -272,6 +273,12 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </dl>
         </section>
+
+        {car.status !== "sold" && (
+          <Suspense fallback={null}>
+            <MarketPriceBox car={car} />
+          </Suspense>
+        )}
 
         {car.description && (
           <section className="rounded-3xl border border-ln bg-card p-5">
