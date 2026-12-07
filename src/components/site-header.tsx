@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NAV_ITEMS } from "@/lib/nav";
 import { Avatar } from "./avatar";
 import { MainNav } from "./main-nav";
+import { MessagesLink } from "./messages-link";
 import { ThemeToggle } from "./theme-toggle";
 
 export function Logo() {
@@ -62,7 +63,11 @@ async function AccountLinks() {
       </Link>
     );
   }
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  const [{ data: profile }, unreadRes] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.rpc("my_unread_chats"),
+  ]);
+  const unread = typeof unreadRes.data === "number" ? unreadRes.data : 0;
   const name = profile?.display_name?.trim() || user.email || "?";
 
   return (
@@ -78,6 +83,7 @@ async function AccountLinks() {
       <Link href="/my/favorites" className={`${linkCls} hidden lg:block`}>
         รถที่ชอบ
       </Link>
+      <MessagesLink initialUnread={unread} className={linkCls} />
       <Link href="/my/cars" className={`${linkCls} hidden sm:block`}>
         ประกาศของฉัน
       </Link>

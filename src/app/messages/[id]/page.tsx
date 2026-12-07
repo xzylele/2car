@@ -1,0 +1,119 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Avatar } from "@/components/avatar";
+import { requireUser } from "@/lib/auth";
+import { sortedImages, statusLabel } from "@/lib/cars";
+import type { ChatPerson, Conversation, Message } from "@/lib/chat";
+import { otherId } from "@/lib/chat";
+import { formatPrice } from "@/lib/format";
+import { carImageUrl } from "@/lib/supabase/env";
+import { setChatBlocked } from "../actions";
+import { ChatThread } from "./chat-thread";
+
+export const metadata: Metadata = { title: "แชท", robots: { index: false } };
+
+const HISTORY = 200;
+
+export default function ThreadPage({ params }: PageProps<"/messages/[id]">) {
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <Link href="/messages" className="text-sm text-mu hover:text-ac2">
+        ← ข้อความทั้งหมด
+      </Link>
+      <Suspense fallback={<div className="mt-4 h-[60vh] animate-pulse rounded-3xl bg-sf" />}>
+        <Thread params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+type CarInfo = {
+  id: string;
+  price: number;
+  status: keyof typeof statusLabel;
+  car_images: { storage_path: string; sort_order: number }[];
+};
+
+async function Thread({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const { supabase, user } = await requireUser(`/messages/${id}`);
+
+  const { data: conv } = await supabase.from("conversations").select("*").eq("id", id).maybeSingle();
+  const c = conv as Conversation | null;
+  // Admins can read any row through RLS, but this page is only for the two people in the chat.
+  if (!c || (c.buyer_id !== user.id && c.seller_id !== user.id)) notFound();
+
+  const [otherRes, msgRes, carRes] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", otherId(c, user.id)).maybeSingle(),
+    supabase
+      .from("messages")
+      .select("*")
+      .eq("conversation_id", c.id)
+      .order("id", { ascending: false })
+      .limit(HISTORY),
+    c.car_id
+      ? supabase.from("cars").select("id, price, status, car_images(storage_path, sort_order)").eq("id", c.car_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const other = otherRes.data as ChatPerson | null;
+  const messages = ((msgRes.data ?? []) as Message[]).reverse();
+  const car = carRes.data as CarInfo | null;
+  const cover = car ? sortedImages(car)[0] : undefined;
+  const role = c.seller_id === user.id ? "ผู้ซื้อ" : "ผู้ขาย";
+  const name = other?.display_name ?? "ไม่ระบุชื่อ";
+
+  return (
+    <div className="mt-4 flex h-[calc(100dvh-13rem)] min-h-[28rem] flex-col overflow-hidden rounded-3xl border border-ln bg-card">
+      <header className="flex items-center gap-3 border-b border-ln p-3 sm:p-4">
+        <Avatar path={other?.avatar_path} name={name} size={40} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-tx">
+            {c.seller_id === user.id ? (
+              name
+            ) : (
+              <Link href={`/sellers/${c.seller_id}`} className="hover:text-ac2">
+                {name}
+              </Link>
+            )}
+            <span className="ml-2 text-xs font-normal text-mu">{role}</span>
+          </p>
+          {car ? (
+            <Link href={`/cars/${car.id}`} className="block truncate text-xs text-mu hover:text-ac2">
+              {c.car_title} · <span className="font-semibold text-ac2 dark:text-ac">{formatPrice(car.price)}</span>
+              {car.status !== "active" && ` · ${statusLabel[car.status]}`}
+            </Link>
+          ) : (
+            <p className="truncate text-xs text-mu">{c.car_title} · ประกาศนี้ถูกลบแล้ว</p>
+          )}
+        </div>
+        {cover && car && (
+          <Link href={`/cars/${car.id}`} className="relative hidden size-12 shrink-0 overflow-hidden rounded-xl bg-sf sm:block">
+            <Image src={carImageUrl(cover.storage_path)} alt="" fill sizes="48px" className="object-cover" />
+          </Link>
+        )}
+        {(!c.blocked_by || c.blocked_by === user.id) && (
+          <form action={setChatBlocked.bind(null, c.id, !c.blocked_by)}>
+            <button
+              type="submit"
+              className="rounded-full px-3 py-1.5 text-xs text-mu hover:bg-sf hover:text-tx"
+            >
+              {c.blocked_by ? "เลิกบล็อก" : "บล็อก"}
+            </button>
+          </form>
+        )}
+      </header>
+
+      <ChatThread
+        conversationId={c.id}
+        me={user.id}
+        otherName={name}
+        initialMessages={messages}
+        blocked={c.blocked_by ? (c.blocked_by === user.id ? "by_me" : "by_other") : null}
+      />
+    </div>
+  );
+}

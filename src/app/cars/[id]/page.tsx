@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { CarGallery } from "@/components/car-gallery";
 import { CarGrid } from "@/components/car-card";
+import { ChatButton } from "@/components/chat-button";
 import { CompareButton } from "@/components/compare-button";
 import { ContactLink } from "@/components/contact-link";
 import { TrackView } from "@/components/recently-viewed";
@@ -160,6 +161,9 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           <p className="truncate text-xs text-mu">{title}</p>
           <p className="text-lg font-bold text-ac2">{formatPrice(car.price)}</p>
         </div>
+        <Suspense fallback={null}>
+          <ChatButton carId={car.id} sellerId={car.seller_id} variant="icon" />
+        </Suspense>
         {seller?.phone && (
           <ContactLink carId={car.id} kind="phone" href={`tel:${seller.phone}`} aria-label="โทรหาผู้ขาย" className="rounded-xl border border-ln p-3">
             <PhoneIcon />
@@ -220,6 +224,9 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             </Suspense>
           </div>
           <div className="mt-3 grid gap-2">
+            <Suspense fallback={<div className="h-11 rounded-xl bg-sf" />}>
+              <ChatButton carId={car.id} sellerId={car.seller_id} />
+            </Suspense>
             {lineHref && (
               <ContactLink
                 carId={car.id}
