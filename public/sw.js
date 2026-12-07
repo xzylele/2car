@@ -1,4 +1,4 @@
-// 2car service worker: shows Web Push alerts for new chat messages.
+// 2car service worker: shows Web Push alerts (new chat messages, new matching cars, price drops).
 // Payload (from supabase/functions/push-new-message): { title, body, url, tag }
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -15,9 +15,16 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
-      // A 2car tab on screen already shows the message (open chat or in-page toast).
+      // A 2car tab on screen shows the alert itself as an in-page toast instead.
+      // Chat toasts come from the page's own realtime feed; other alerts are handed over here.
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      if (windows.some((c) => c.visibilityState === "visible")) return;
+      const visible = windows.filter((c) => c.visibilityState === "visible");
+      if (visible.length) {
+        if (!String(data.tag || "").startsWith("chat-")) {
+          for (const c of visible) c.postMessage({ type: "2car-push", title: data.title, body: data.body, url });
+        }
+        return;
+      }
       await self.registration.showNotification(data.title || "ข้อความใหม่ใน 2car", {
         body: data.body || "",
         icon: "/favicon.ico",

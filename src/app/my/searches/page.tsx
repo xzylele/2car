@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AlertSwitch } from "@/components/alert-switch";
 import { BellIcon } from "@/components/icons";
+import { NotificationToggle } from "@/components/notification-toggle";
 import { requireUser } from "@/lib/auth";
 import { listCars } from "@/lib/cars";
 import { formatNumber } from "@/lib/format";
 import { MAX_SAVED_SEARCHES, type SavedSearch, filtersFromQuery } from "@/lib/saved-searches";
+import { setSearchNotify } from "./actions";
 import { RemoveSearchButton } from "./remove-button";
 
 export const metadata: Metadata = { title: "การค้นหาที่บันทึกไว้" };
@@ -32,7 +35,8 @@ async function SearchList() {
   const { supabase, user } = await requireUser("/my/searches");
   const { data, error } = await supabase
     .from("saved_searches")
-    .select("id, query, name, last_seen_at, created_at")
+    // "*" so notify comes through once 0010_car_alerts.sql has run.
+    .select("*")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -45,7 +49,7 @@ async function SearchList() {
     );
   }
 
-  const searches = (data ?? []) as SavedSearch[];
+  const searches = (data ?? []) as (SavedSearch & { notify?: boolean })[];
   if (searches.length === 0) {
     return (
       <div className="rounded-3xl border border-dashed border-ln bg-card p-10 text-center">
@@ -71,8 +75,15 @@ async function SearchList() {
   );
   const totalNew = rows.reduce((n, r) => n + r.fresh, 0);
 
+  const alertsReady = searches.some((s) => s.notify !== undefined);
+
   return (
     <>
+      {alertsReady && (
+        <div className="mb-4">
+          <NotificationToggle />
+        </div>
+      )}
       <p className="mb-3 text-sm text-mu">
         {formatNumber(rows.length)} / {MAX_SAVED_SEARCHES} รายการ
         {totalNew > 0 && <> · มีรถใหม่รวม <span className="font-semibold text-tx">{formatNumber(totalNew)} คัน</span></>}
@@ -106,6 +117,13 @@ async function SearchList() {
               >
                 ดูรถ →
               </Link>
+              {r.notify !== undefined && (
+                <AlertSwitch
+                  on={r.notify}
+                  label={r.notify ? "แจ้งเตือนรถใหม่: เปิด" : "แจ้งเตือนรถใหม่: ปิด"}
+                  onChange={setSearchNotify.bind(null, r.id)}
+                />
+              )}
               <RemoveSearchButton id={r.id} name={r.name} />
             </div>
           </li>

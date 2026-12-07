@@ -68,3 +68,19 @@ export async function markSearchSeen(id: string) {
     .eq("id", id)
     .eq("user_id", user.id);
 }
+
+/** Push alerts for new cars that match this saved search (0010_car_alerts.sql). */
+export async function setSearchNotify(id: string, notify: boolean) {
+  const { supabase, user } = await currentUser();
+  if (!user) return;
+  await supabase.from("saved_searches").update({ notify }).eq("id", id).eq("user_id", user.id);
+  refresh();
+}
+
+/** Push alerts when a favorite car gets cheaper (0010_car_alerts.sql). */
+export async function setPriceDropNotify(notify: boolean) {
+  const { supabase, user } = await currentUser();
+  if (!user) return;
+  await supabase.from("profiles").update({ notify_price_drops: notify }).eq("id", user.id);
+  refresh();
+}

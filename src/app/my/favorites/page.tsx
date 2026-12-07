@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AlertSwitch } from "@/components/alert-switch";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { TagDownIcon } from "@/components/icons";
 import { requireUser } from "@/lib/auth";
 import { type Car, priceDrop } from "@/lib/cars";
 import { formatNumber } from "@/lib/format";
+import { setPriceDropNotify } from "../searches/actions";
 
 export const metadata: Metadata = { title: "รถที่ชอบ" };
 
@@ -24,15 +26,20 @@ export default function FavoritesPage() {
 
 async function FavoriteCars() {
   const { supabase, user } = await requireUser("/my/favorites");
-  const { data, error } = await supabase
-    .from("favorites")
-    // "cars(*...)" so previous_price comes through once 0005_saved_searches.sql has run.
-    .select(
-      "created_at, cars(*, brands(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey(verified_at))",
-    )
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false });
+  const [{ data, error }, { data: profile }] = await Promise.all([
+    supabase
+      .from("favorites")
+      // "cars(*...)" so previous_price comes through once 0005_saved_searches.sql has run.
+      .select(
+        "created_at, cars(*, brands(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey(verified_at))",
+      )
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+  ]);
   if (error) throw new Error(error.message);
+  // undefined until 0010_car_alerts.sql has run.
+  const notifyDrops = (profile as { notify_price_drops?: boolean } | null)?.notify_price_drops;
 
   // A car the seller turned back into a draft is hidden by RLS and comes back as null.
   const cars = ((data ?? []) as unknown as { cars: Car | null }[])
@@ -52,6 +59,19 @@ async function FavoriteCars() {
 
   return (
     <>
+      {notifyDrops !== undefined && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ln bg-card px-4 py-3 text-sm">
+          <p className="text-mu">
+            เด้งเตือนเมื่อรถที่ชอบลดราคา (ต้องกด &ldquo;เปิดแจ้งเตือน&rdquo; ที่หน้าข้อความในเครื่องนั้นด้วย)
+          </p>
+          <AlertSwitch
+            on={notifyDrops}
+            label={notifyDrops ? "แจ้งเตือนราคาลด: เปิด" : "แจ้งเตือนราคาลด: ปิด"}
+            onChange={setPriceDropNotify}
+            showLabel
+          />
+        </div>
+      )}
       {dropped.length > 0 && (
         <div className="mb-5 flex items-center gap-3 rounded-3xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
           <TagDownIcon className="size-5 shrink-0" />

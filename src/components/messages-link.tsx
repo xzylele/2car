@@ -7,7 +7,7 @@ import type { Message } from "@/lib/chat";
 import { PUSH_FLAG, previewText } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/client";
 
-type Toast = { conversationId: string; name: string; text: string };
+type Toast = { href: string; title: string; text: string };
 
 const TITLE_PREFIX = /^\(\d+\+?\) /;
 
@@ -50,7 +50,7 @@ export function MessagesLink({ me, initialUnread, className }: { me: string; ini
       const text = previewText(m.body);
       if (!alive) return;
       if (!document.hidden) {
-        setToast({ conversationId: m.conversation_id, name, text });
+        setToast({ href: `/messages/${m.conversation_id}`, title: `ข้อความใหม่จาก ${name}`, text });
         return;
       }
       // In the background: the service worker shows it when push is on; otherwise do it here.
@@ -103,6 +103,19 @@ export function MessagesLink({ me, initialUnread, className }: { me: string; ini
     };
   }, [unread]);
 
+  // Alerts the service worker hands over while this tab is on screen (new cars, price drops).
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    if (!sw) return;
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data as { type?: string; title?: string; body?: string; url?: string } | null;
+      if (d?.type !== "2car-push" || !d.url?.startsWith("/")) return;
+      setToast({ href: d.url, title: d.title ?? "แจ้งเตือนจาก 2car", text: previewText(d.body ?? "") });
+    };
+    sw.addEventListener("message", onMessage);
+    return () => sw.removeEventListener("message", onMessage);
+  }, []);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 7000);
@@ -129,11 +142,11 @@ export function MessagesLink({ me, initialUnread, className }: { me: string; ini
               </svg>
             </span>
             <Link
-              href={`/messages/${toast.conversationId}`}
+              href={toast.href}
               onClick={() => setToast(null)}
               className="min-w-0 flex-1 text-left"
             >
-              <p className="truncate text-sm font-semibold text-tx">ข้อความใหม่จาก {toast.name}</p>
+              <p className="truncate text-sm font-semibold text-tx">{toast.title}</p>
               <p className="truncate text-sm text-mu">{toast.text}</p>
             </Link>
             <button
