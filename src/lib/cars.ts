@@ -41,6 +41,10 @@ export type Car = {
   /** When the listing last went to the top of "latest" (creation or bump). */
   listed_at?: string;
   bumped_at?: string | null;
+  /** Listings expire 60 days after going live unless renewed (0014_listing_expiry.sql). */
+  expires_at?: string;
+  /** Computed by the database: expires_at has passed. Public lists leave these out. */
+  expired?: boolean;
   trust?: { verified_at: string | null } | null;
   /** Price vs similar listings, filled in by pages that show it (src/lib/market-price.ts). */
   market?: "good" | "fair" | "high";
@@ -105,8 +109,9 @@ function publicClient() {
 
 // "*" so newer columns (previous_price, ...) come through once their migration has run.
 // trust: just the "recommended seller" flag for cards (0007_seller_trust.sql).
+// expired: computed field from 0014_listing_expiry.sql.
 export const CAR_LIST_SELECT =
-  "*, brands!inner(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey!inner(verified_at)";
+  "*, expired, brands!inner(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey!inner(verified_at)";
 
 export const PAGE_SIZE = 24;
 
@@ -142,7 +147,8 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   let query = publicClient()
     .from("cars")
     .select(CAR_LIST_SELECT, { count: "exact" })
-    .in("status", ["active", "reserved"]);
+    .in("status", ["active", "reserved"])
+    .is("expired", false);
 
   if (filters.brand) query = query.eq("brands.slug", filters.brand);
   if (filters.q) {
@@ -257,6 +263,7 @@ export async function getBrandModels(brandSlug: string) {
       .select("model, brands!inner(slug)")
       .eq("brands.slug", brandSlug)
       .in("status", ["active", "reserved"])
+      .is("expired", false)
       .limit(2000);
     if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
     rows = (data ?? []) as { model: string }[];
@@ -287,6 +294,7 @@ export async function getSitemapData() {
       .from("cars")
       .select("id, updated_at, model, seller_id, brands!inner(slug)")
       .in("status", ["active", "reserved"])
+      .is("expired", false)
       .order("updated_at", { ascending: false })
       .limit(45000);
     if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);

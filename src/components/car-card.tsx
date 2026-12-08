@@ -68,6 +68,9 @@ export function CarCard({ car }: { car: Car }) {
                 {statusLabel.sold}
               </span>
             )}
+            {car.expired && car.status !== "sold" && (
+              <span className="rounded-full bg-sf px-2.5 py-0.5 text-xs font-semibold text-mu">หมดอายุ</span>
+            )}
             {(car.fuel === "ev" || car.fuel === "hybrid") && (
               <span className="rounded-full bg-emerald-700 px-2.5 py-0.5 text-xs font-semibold text-white">
                 {fuelLabel[car.fuel]}

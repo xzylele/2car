@@ -20,13 +20,38 @@ export async function setCarStatus(carId: string, status: CarStatus) {
   refresh();
 }
 
-export type BumpResult = { ok: true } | { ok: false; error: "wait" | "failed" };
+export type BumpResult = { ok: true } | { ok: false; error: "wait" | "expired" | "failed" };
 
 /** Moves a live listing to the top of "latest" (once per 24 hours, enforced by bump_car in SQL). */
 export async function bumpCar(carId: string): Promise<BumpResult> {
   const { supabase } = await requireUser("/my/cars");
   const { error } = await supabase.rpc("bump_car", { p_car_id: carId });
-  if (error) return { ok: false, error: error.message.includes("wait") ? "wait" : "failed" };
+  if (error) {
+    const code = error.message.includes("wait") ? "wait" : error.message.includes("expired") ? "expired" : "failed";
+    return { ok: false, error: code };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export type RenewResult = { ok: true } | { ok: false; error: string };
+
+/** Gives a listing another 60 days (from 7 days before expiry; enforced by renew_car in SQL). */
+export async function renewCar(carId: string): Promise<RenewResult> {
+  const { supabase } = await requireUser("/my/cars");
+  const { error } = await supabase.rpc("renew_car", { p_car_id: carId });
+  if (error) {
+    const m = error.message;
+    return {
+      ok: false,
+      error:
+        error.code === "PGRST202" || m.includes("renew_car")
+          ? "ต่ออายุยังไม่พร้อม: ต้องรัน 0014_listing_expiry.sql ก่อน"
+          : m.includes("too_early")
+            ? "ต่ออายุได้เมื่อเหลือไม่เกิน 7 วัน"
+            : "ต่ออายุไม่สำเร็จ ลองใหม่อีกครั้ง",
+    };
+  }
   refresh();
   return { ok: true };
 }

@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: PageProps<"/cars/[id]">): Pro
       images: cover ? [carImageUrl(cover.storage_path)] : undefined,
     },
     // Sold listings stay reachable but should drop out of search results.
-    robots: car.status === "sold" ? { index: false } : undefined,
+    robots: car.status === "sold" || car.expired ? { index: false } : undefined,
   };
 }
 
@@ -85,7 +85,7 @@ function jsonLd(car: CarWithSeller, images: string[]) {
       "@type": "Offer",
       price: car.price,
       priceCurrency: "THB",
-      availability: car.status === "sold" ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+      availability: car.status === "sold" || car.expired ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
       areaServed: car.province,
     },
   };
@@ -197,6 +197,11 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             <span className="mb-2 inline-block rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-semibold text-[#1a1410]">
               {statusLabel[car.status]}
             </span>
+          )}
+          {car.expired && car.status !== "sold" && (
+            <p className="mb-3 rounded-xl bg-sf px-3 py-2 text-sm text-tx">
+              ประกาศนี้หมดอายุแล้ว รถอาจขายไปแล้ว ทักแชทถามผู้ขายก่อนนัดดูรถ
+            </p>
           )}
           <h1 className="text-xl font-bold">{title}</h1>
           <p className="mt-2 text-3xl font-bold text-ac2">{formatPrice(car.price)}</p>

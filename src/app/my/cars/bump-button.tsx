@@ -25,7 +25,10 @@ export function BumpButton({ carId, waitLabel }: { carId: string; waitLabel: str
           setError(null);
           start(async () => {
             const res = await bumpCar(carId);
-            if (!res.ok) setError(res.error === "wait" ? "ดันได้วันละครั้ง" : "ดันประกาศไม่สำเร็จ");
+            if (!res.ok)
+              setError(
+                res.error === "wait" ? "ดันได้วันละครั้ง" : res.error === "expired" ? "ต่ออายุประกาศก่อน" : "ดันประกาศไม่สำเร็จ",
+              );
           });
         }}
         className="rounded-lg bg-ac px-3 py-1.5 text-sm font-semibold text-on hover:brightness-105 disabled:opacity-60"

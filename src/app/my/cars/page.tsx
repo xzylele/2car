@@ -17,6 +17,7 @@ import {
 import { carImageUrl } from "@/lib/supabase/env";
 import { setCarStatus } from "./actions";
 import { BumpButton } from "./bump-button";
+import { RenewButton } from "./renew-button";
 import { DeleteCarButton } from "./delete-button";
 import { type BuyerOption, SoldButton } from "./sold-button";
 
@@ -30,6 +31,19 @@ const statusStyle: Record<CarStatus, string> = {
 };
 
 type MyCar = Car & { hidden_at?: string | null; hidden_reason?: string | null };
+
+const DAY_MS = 86_400_000;
+/** Renewal opens this many days before a listing expires (renew_car in 0014_listing_expiry.sql). */
+const RENEW_WINDOW_DAYS = 7;
+const shortDate = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" });
+
+/** Expiry of a listing that is on sale: null for drafts, sold or hidden cars, or before 0014 ran. */
+function expiryOf(car: MyCar, now: Date) {
+  if (!car.expires_at || car.hidden_at || (car.status !== "active" && car.status !== "reserved")) return null;
+  const at = new Date(car.expires_at);
+  const daysLeft = Math.ceil((at.getTime() - now.getTime()) / DAY_MS);
+  return { at, daysLeft, expired: at <= now, renewable: daysLeft <= RENEW_WINDOW_DAYS };
+}
 
 export default function MyCarsPage() {
   return (
@@ -138,7 +152,10 @@ async function MyCarList() {
       ]),
   );
 
-  const live = cars.filter((c) => (c.status === "active" || c.status === "reserved") && !c.hidden_at).length;
+  const expiries = cars.map((c) => expiryOf(c, now));
+  const expiredCount = expiries.filter((e) => e?.expired).length;
+  const expiringCount = expiries.filter((e) => e && !e.expired && e.renewable).length;
+  const live = expiries.filter((e) => e && !e.expired).length;
   const all = [...stats.values()];
   const sum = (f: (s: CarStats) => number) => all.reduce((n, s) => n + f(s), 0);
 
@@ -155,6 +172,21 @@ async function MyCarList() {
       ) : (
         <p className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           สถิติยังใช้งานไม่ได้: ต้องรันไฟล์ <code>supabase/migrations/0006_seller_stats.sql</code> ใน Supabase ก่อน
+        </p>
+      )}
+
+      {(expiredCount > 0 || expiringCount > 0) && (
+        <p
+          role="status"
+          className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          {expiredCount > 0 && (
+            <>
+              <b>ประกาศหมดอายุ {formatNumber(expiredCount)} คัน</b> ผู้ซื้อจะค้นหาไม่เจอจนกว่าคุณจะต่ออายุ{" "}
+            </>
+          )}
+          {expiringCount > 0 && <>มี {formatNumber(expiringCount)} คันที่จะหมดอายุภายใน 7 วัน </>}
+          กด &ldquo;ต่ออายุ&rdquo; ที่ประกาศด้านล่างได้เลย
         </p>
       )}
 
@@ -220,7 +252,8 @@ type SoldInfo = { buyers: BuyerOption[]; soldTo: string | null; reviewed: boolea
 function CarRow({ car, stats, now, sold }: { car: MyCar; stats?: CarStats; now: Date; sold: SoldInfo | null }) {
   const cover = sortedImages(car)[0];
   const title = carTitle(car);
-  const live = (car.status === "active" || car.status === "reserved") && !car.hidden_at;
+  const expiry = expiryOf(car, now);
+  const live = (car.status === "active" || car.status === "reserved") && !car.hidden_at && !expiry?.expired;
   const tips = listingTips(car, stats, now);
 
   return (
@@ -246,6 +279,25 @@ function CarRow({ car, stats, now, sold }: { car: MyCar; stats?: CarStats; now: 
             ประกาศนี้ถูกซ่อนโดยทีมงาน: {car.hidden_reason ?? "ไม่เป็นไปตามกฎ"} — ผู้ซื้อจะมองไม่เห็นจนกว่าทีมงานจะตรวจสอบอีกครั้ง
           </p>
         )}
+        {expiry &&
+          (expiry.renewable ? (
+            <div
+              className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ${
+                expiry.expired
+                  ? "bg-red-500/10 text-red-700 dark:text-red-300"
+                  : "bg-amber-500/15 text-amber-900 dark:text-amber-200"
+              }`}
+            >
+              <span>
+                {expiry.expired
+                  ? `หมดอายุแล้วเมื่อ ${shortDate.format(expiry.at)} — ไม่แสดงในการค้นหา`
+                  : `จะหมดอายุใน ${expiry.daysLeft} วัน (${shortDate.format(expiry.at)})`}
+              </span>
+              <RenewButton carId={car.id} expired={expiry.expired} />
+            </div>
+          ) : (
+            <p className="mt-1 text-xs text-mu">แสดงถึง {shortDate.format(expiry.at)}</p>
+          ))}
 
         {stats && (
           <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2">
