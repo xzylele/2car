@@ -18,6 +18,8 @@ import { getSellerRating } from "@/lib/reviews";
 import { sellerBadges } from "@/lib/seller-badges";
 import { getSellerTrust } from "@/lib/seller-trust";
 import { carImageUrl } from "@/lib/supabase/env";
+import { matchCar } from "@/lib/wanted";
+import { HandIcon } from "@/components/icons";
 import { BadgeIcon, SellerBadge } from "@/components/seller-trust";
 import { setCarStatus } from "./actions";
 import { BumpButton } from "./bump-button";
@@ -64,6 +66,9 @@ export default function MyCarsPage() {
       </div>
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-2xl bg-sf" />}>
         <MyCarList />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WantedFits />
       </Suspense>
       <Suspense fallback={null}>
         <MyBadges />
@@ -221,6 +226,50 @@ async function MyCarList() {
         ))}
       </ul>
     </>
+  );
+}
+
+/** "Buyers are looking for cars like yours": open wanted ads that one of my live cars fits. */
+async function WantedFits() {
+  const { supabase, user } = await requireUser("/my/cars");
+  const nowIso = new Date(requestTime()).toISOString();
+  const [ads, cars] = await Promise.all([
+    supabase
+      .from("wanted_ads")
+      .select("id, user_id, brand_id, model, body_type, max_price, brands(slug)")
+      .eq("status", "open")
+      .is("hidden_at", null)
+      .gt("expires_at", nowIso)
+      .neq("user_id", user.id)
+      .limit(500),
+    supabase
+      .from("cars")
+      .select("brand_id, model, sub_model, year, price, mileage, transmission, fuel, body_type, province, brands(slug)")
+      .eq("seller_id", user.id)
+      .in("status", ["active", "reserved"])
+      .is("hidden_at", null)
+      .gt("expires_at", nowIso),
+  ]);
+  // Missing table (0019 not run) or nothing to match: show nothing.
+  if (ads.error || !ads.data?.length || !cars.data?.length) return null;
+  type Ad = Parameters<typeof matchCar>[0];
+  type MyCar = Parameters<typeof matchCar>[1];
+  const fits = (ads.data as unknown as Ad[]).filter((ad) => (cars.data as unknown as MyCar[]).some((c) => matchCar(ad, c).ok)).length;
+  if (fits === 0) return null;
+  return (
+    <Link
+      href="/wanted?match=mine"
+      className="lift mt-6 flex items-center gap-4 rounded-3xl border border-ac/40 bg-ac/10 p-5 hover:border-ac"
+    >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-ac text-on">
+        <HandIcon className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-tx">มีคนกำลังหารถแบบของคุณ {fits} ประกาศ</span>
+        <span className="block text-sm text-mu">ดูประกาศขอซื้อที่ตรงกับรถของคุณ แล้วกดเสนอรถผ่านแชทได้เลย</span>
+      </span>
+      <span className="text-sm font-semibold text-ac2 dark:text-ac">ดู →</span>
+    </Link>
   );
 }
 

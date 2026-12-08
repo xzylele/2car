@@ -217,3 +217,14 @@ export function StarIcon({ className = "size-5" }: IconProps) {
     </svg>
   );
 }
+
+export function HandIcon({ className = "size-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M8 11V5.5a1.5 1.5 0 0 1 3 0V10" />
+      <path d="M11 9.5V4a1.5 1.5 0 0 1 3 0v6" />
+      <path d="M14 9.5V5.5a1.5 1.5 0 0 1 3 0V13" />
+      <path d="M8 11.5V9a1.5 1.5 0 0 0-3 0v4.5a7.5 7.5 0 0 0 7.5 7.5h.5a6 6 0 0 0 6-6v-2.5" />
+    </svg>
+  );
+}

@@ -126,6 +126,7 @@ const ACCOUNT_LINKS = [
   { href: "/my/appointments", label: "นัดหมาย" },
   { href: "/my/favorites", label: "รถที่ชอบ" },
   { href: "/my/searches", label: "การค้นหาที่บันทึก" },
+  { href: "/my/wanted", label: "ประกาศขอซื้อ" },
   { href: "/my/reviews", label: "รีวิว" },
 ];
 
@@ -194,7 +195,7 @@ export function SiteFooter() {
             <span>นัดดูรถในที่สาธารณะ ตรวจเล่มทะเบียนให้ตรงกับตัวรถ และอย่าโอนเงินมัดจำก่อนเห็นรถ</span>
           </p>
         </div>
-        <FooterGroup title="เมนู" links={[...NAV_ITEMS, { href: "/guides", label: "คู่มือรถมือสอง" }, { href: "/map", label: "แผนที่รถใกล้ฉัน" }]} />
+        <FooterGroup title="เมนู" links={[...NAV_ITEMS, { href: "/wanted", label: "ประกาศขอซื้อ" }, { href: "/guides", label: "คู่มือรถมือสอง" }, { href: "/map", label: "แผนที่รถใกล้ฉัน" }]} />
         <FooterGroup
           title="ยี่ห้อยอดนิยม"
           links={BRANDS.map(([slug, name]) => ({ href: `/brands/${slug}`, label: `รถมือสอง ${name}` }))}
