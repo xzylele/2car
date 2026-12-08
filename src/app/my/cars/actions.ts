@@ -87,3 +87,43 @@ export async function markCarSold(carId: string, conversationId: string | null):
   refresh();
   return { ok: true };
 }
+
+export type PlanResult = { ok: true } | { ok: false; error: string };
+
+/** Lower the price by `step` every `everyDays` days, never below `floor` (run hourly by apply_price_plans). */
+export async function savePricePlan(carId: string, step: number, everyDays: number, floor: number): Promise<PlanResult> {
+  const { supabase } = await requireUser("/my/cars");
+  if (![step, everyDays, floor].every(Number.isInteger) || step < 1000 || everyDays < 3 || everyDays > 60) {
+    return { ok: false, error: "ข้อมูลไม่ถูกต้อง" };
+  }
+  const { error } = await supabase.rpc("set_price_plan", {
+    p_car: carId,
+    p_step: step,
+    p_every_days: everyDays,
+    p_floor: floor,
+  });
+  if (error) {
+    const m = error.message;
+    return {
+      ok: false,
+      error:
+        error.code === "PGRST202" || m.includes("set_price_plan")
+          ? "ยังใช้ไม่ได้: ต้องรัน 0016_seller_tools.sql ก่อน"
+          : m.includes("bad_floor")
+            ? "ราคาต่ำสุดต้องน้อยกว่าราคาตอนนี้"
+            : m.includes("not_allowed")
+              ? "ตั้งได้เฉพาะประกาศที่กำลังเปิดขาย"
+              : "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง",
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function cancelPricePlan(carId: string): Promise<PlanResult> {
+  const { supabase } = await requireUser("/my/cars");
+  const { error } = await supabase.rpc("clear_price_plan", { p_car: carId });
+  if (error) return { ok: false, error: "ยกเลิกไม่สำเร็จ ลองใหม่อีกครั้ง" };
+  refresh();
+  return { ok: true };
+}

@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { NewPasswordForm } from "@/components/new-password-form";
 import { PrivacySection } from "./privacy-section";
 import { ProfileForm } from "./profile-form";
+import { ShopSection } from "./shop-section";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = { title: "แก้ไขโปรไฟล์", robots: { index: false } };
 
@@ -42,6 +44,17 @@ async function ProfileContent() {
         phone: data?.phone ?? "",
         line_id: data?.line_id ?? "",
         province: data?.province ?? "",
+      }}
+    />
+    <ShopSection
+      userId={user.id}
+      siteHost={SITE_URL.replace(/^https?:\/\//, "")}
+      bannerPath={(data?.shop_banner_path as string | null | undefined) ?? null}
+      values={{
+        shop_slug: data?.shop_slug ?? "",
+        shop_about: data?.shop_about ?? "",
+        shop_hours: data?.shop_hours ?? "",
+        shop_address: data?.shop_address ?? "",
       }}
     />
     <section className="mt-6 rounded-3xl border border-ln bg-card p-5 sm:p-6 lg:ml-[304px]">

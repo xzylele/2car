@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 import { cacheLife } from "next/cache";
-import { getSitemapData } from "@/lib/cars";
+import { getShopSlugs, getSitemapData } from "@/lib/cars";
 import { SITE_URL } from "@/lib/site";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheLife("hours");
 
-  const { brands, models, cars } = await getSitemapData();
+  const [{ brands, models, cars }, shops] = await Promise.all([getSitemapData(), getShopSlugs()]);
 
   return [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
@@ -28,6 +28,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}/brands/${m.brand}/${m.model}`,
       changeFrequency: "daily" as const,
       priority: 0.7,
+    })),
+    ...shops.map((slug) => ({
+      url: `${SITE_URL}/shop/${slug}`,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
     })),
     ...[...new Set(cars.map((c) => c.seller))].map((id) => ({
       url: `${SITE_URL}/sellers/${id}`,

@@ -4,6 +4,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { DELETE_CONFIRM_TEXT } from "@/lib/account";
 import { requireUser } from "@/lib/auth";
+import { SHOP_SLUG_RE } from "@/lib/cars";
+import { formatNumber } from "@/lib/format";
 import { PROVINCES } from "@/lib/provinces";
 import { CAR_IMAGES_BUCKET } from "@/lib/supabase/env";
 
@@ -100,4 +102,76 @@ export async function deleteAccount(confirmText: string): Promise<DeleteAccountR
   }
   await supabase.auth.signOut().catch(() => {});
   redirect("/account-deleted");
+}
+
+export type ShopField = "shop_slug" | "shop_about" | "shop_hours" | "shop_address";
+
+export type ShopState = {
+  ok: boolean;
+  message: string;
+  errors: Partial<Record<ShopField, string>>;
+  values?: Record<ShopField, string>;
+};
+
+/** Names a shop must not take: they look official or belong to the site. */
+const RESERVED_SLUGS = ["2car", "admin", "official", "support", "help", "staff", "team", "shop", "new", "test"];
+
+const SHOP_LIMITS: Record<Exclude<ShopField, "shop_slug">, number> = {
+  shop_about: 1000,
+  shop_hours: 200,
+  shop_address: 300,
+};
+
+/** Shop page settings: the /shop/<slug> address, about text, opening hours and address. */
+export async function updateShop(_prev: ShopState, formData: FormData): Promise<ShopState> {
+  const { supabase, user } = await requireUser("/my/profile");
+  const get = (k: ShopField) => String(formData.get(k) ?? "").trim();
+  const values = {
+    shop_slug: get("shop_slug").toLowerCase(),
+    shop_about: get("shop_about"),
+    shop_hours: get("shop_hours"),
+    shop_address: get("shop_address"),
+  };
+  const errors: ShopState["errors"] = {};
+
+  const slug = values.shop_slug;
+  if (slug && !SHOP_SLUG_RE.test(slug)) {
+    errors.shop_slug = "ใช้ a-z 0-9 และ - ยาว 3–30 ตัว ห้ามขึ้นต้นหรือลงท้ายด้วย -";
+  } else if (slug && RESERVED_SLUGS.some((r) => slug === r || slug.startsWith(`${r}-`))) {
+    errors.shop_slug = "ชื่อนี้สงวนไว้ ลองชื่ออื่น";
+  }
+  for (const [k, max] of Object.entries(SHOP_LIMITS) as [keyof typeof SHOP_LIMITS, number][]) {
+    if (values[k].length > max) errors[k] = `ยาวได้ไม่เกิน ${formatNumber(max)} ตัวอักษร`;
+  }
+  if (Object.keys(errors).length > 0) return { ok: false, message: "กรุณาตรวจสอบข้อมูลอีกครั้ง", errors, values };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      shop_slug: slug || null,
+      shop_about: values.shop_about || null,
+      shop_hours: values.shop_hours || null,
+      shop_address: values.shop_address || null,
+    })
+    .eq("id", user.id);
+  if (error) {
+    if (error.code === "23505") {
+      return { ok: false, message: "ชื่อนี้มีร้านอื่นใช้แล้ว", errors: { shop_slug: "ชื่อนี้มีร้านอื่นใช้แล้ว" }, values };
+    }
+    const missing = error.code === "PGRST204" || /shop_/.test(error.message);
+    return {
+      ok: false,
+      message: missing ? "ยังใช้ไม่ได้: ต้องรัน 0016_seller_tools.sql ก่อน" : `บันทึกไม่สำเร็จ: ${error.message}`,
+      errors: {},
+      values,
+    };
+  }
+
+  refresh();
+  return {
+    ok: true,
+    message: slug ? "บันทึกหน้าร้านแล้ว" : "ปิดหน้าร้านแล้ว",
+    errors: {},
+    values,
+  };
 }

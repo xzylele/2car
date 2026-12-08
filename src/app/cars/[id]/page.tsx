@@ -218,13 +218,18 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
 
           <div className="mt-4 border-t border-ln pt-4">
             <p className="text-sm text-mu">ผู้ขาย</p>
-            <Link href={`/sellers/${car.seller_id}`} className="group mt-1 flex items-center gap-3">
+            <Link
+              href={seller?.shop_slug ? `/shop/${seller.shop_slug}` : `/sellers/${car.seller_id}`}
+              className="group mt-1 flex items-center gap-3"
+            >
               <Avatar path={seller?.avatar_path} name={seller?.display_name} size={44} />
               <span className="min-w-0">
                 <span className="block truncate font-medium group-hover:text-ac2">
                   {seller?.display_name ?? "ไม่ระบุชื่อ"}
                 </span>
-                <span className="block text-xs text-ac2 group-hover:underline">ดูรถทั้งหมดของผู้ขายนี้ →</span>
+                <span className="block text-xs text-ac2 group-hover:underline">
+                  {seller?.shop_slug ? "ไปที่หน้าร้าน →" : "ดูรถทั้งหมดของผู้ขายนี้ →"}
+                </span>
               </span>
             </Link>
             <Suspense fallback={null}>
@@ -233,7 +238,7 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
               </div>
             </Suspense>
             <Suspense fallback={null}>
-              <SellerTrustList sellerId={car.seller_id} />
+              <SellerTrustList sellerId={car.seller_id} hasShop={!!seller?.shop_slug} />
             </Suspense>
           </div>
           <div className="mt-3 grid gap-2">

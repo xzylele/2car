@@ -14,11 +14,16 @@ import {
   buildStats,
   listingTips,
 } from "@/lib/seller-stats";
+import { getSellerRating } from "@/lib/reviews";
+import { sellerBadges } from "@/lib/seller-badges";
+import { getSellerTrust } from "@/lib/seller-trust";
 import { carImageUrl } from "@/lib/supabase/env";
+import { BadgeIcon, SellerBadge } from "@/components/seller-trust";
 import { setCarStatus } from "./actions";
 import { BumpButton } from "./bump-button";
 import { RenewButton } from "./renew-button";
 import { DeleteCarButton } from "./delete-button";
+import { type PricePlan, PricePlanButton } from "./price-plan-button";
 import { type BuyerOption, SoldButton } from "./sold-button";
 
 export const metadata: Metadata = { title: "ประกาศของฉัน" };
@@ -33,9 +38,12 @@ const statusStyle: Record<CarStatus, string> = {
 type MyCar = Car & { hidden_at?: string | null; hidden_reason?: string | null };
 
 const DAY_MS = 86_400_000;
+/** Server time, read after the user and data are loaded. */
+const requestTime = () => Date.now();
 /** Renewal opens this many days before a listing expires (renew_car in 0014_listing_expiry.sql). */
 const RENEW_WINDOW_DAYS = 7;
 const shortDate = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" });
+const dayMonth = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 
 /** Expiry of a listing that is on sale: null for drafts, sold or hidden cars, or before 0014 ran. */
 function expiryOf(car: MyCar, now: Date) {
@@ -57,6 +65,9 @@ export default function MyCarsPage() {
       <Suspense fallback={<div className="mt-6 h-64 animate-pulse rounded-2xl bg-sf" />}>
         <MyCarList />
       </Suspense>
+      <Suspense fallback={null}>
+        <MyBadges />
+      </Suspense>
     </div>
   );
 }
@@ -64,7 +75,7 @@ export default function MyCarsPage() {
 async function MyCarList() {
   const { supabase, user } = await requireUser("/my/cars");
   const now = new Date();
-  const [carsRes, statsRes, favRes, chatRes, buyersRes, salesRes] = await Promise.all([
+  const [carsRes, statsRes, favRes, chatRes, buyersRes, salesRes, plansRes] = await Promise.all([
     supabase
       .from("cars")
       // "*" also returns hidden_at, listed_at, bumped_at... once their migrations are applied.
@@ -94,6 +105,8 @@ async function MyCarList() {
       .limit(500),
     // Recorded buyers and whether they reviewed (0012_reviews.sql; empty before that).
     supabase.from("sales").select("conversation_id, car_id, reviews(id)").eq("seller_id", user.id),
+    // Automatic price drops (0016_seller_tools.sql; empty before that). RLS: my cars only.
+    supabase.from("price_plans").select("car_id, step, every_days, floor_price, next_at, drops"),
   ]);
   if (carsRes.error) throw new Error(carsRes.error.message);
 
@@ -152,6 +165,11 @@ async function MyCarList() {
       ]),
   );
 
+  const plansReady = !plansRes.error;
+  const plans = new Map(
+    ((plansRes.data ?? []) as (PricePlan & { car_id: string })[]).map(({ car_id, ...p }) => [car_id, p]),
+  );
+
   const expiries = cars.map((c) => expiryOf(c, now));
   const expiredCount = expiries.filter((e) => e?.expired).length;
   const expiringCount = expiries.filter((e) => e && !e.expired && e.renewable).length;
@@ -197,11 +215,92 @@ async function MyCarList() {
             car={car}
             stats={stats.get(car.id)}
             now={now}
+            plan={plansReady ? (plans.get(car.id) ?? null) : undefined}
             sold={salesReady ? { buyers: buyers.get(car.id) ?? [], ...(sales.get(car.id) ?? { soldTo: null, reviewed: false }) } : null}
           />
         ))}
       </ul>
     </>
+  );
+}
+
+/** Badges the seller has, and how far they are from the others. */
+async function MyBadges() {
+  const { supabase, user } = await requireUser("/my/cars");
+  const [trust, rating, profileRes] = await Promise.all([
+    getSellerTrust(user.id),
+    getSellerRating(user.id),
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+  ]);
+  if (!trust) return null;
+  const hasShop = !!(profileRes.data as { shop_slug?: string | null } | null)?.shop_slug;
+  const badges = sellerBadges(trust, rating, hasShop, requestTime());
+  const earned = badges.filter((b) => b.earned);
+  const next = badges.filter((b) => !b.earned);
+
+  return (
+    <section className="mt-8 rounded-3xl border border-ln bg-card p-5" aria-labelledby="my-badges">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="my-badges" className="font-semibold text-tx">
+          ป้ายผู้ขายของคุณ
+        </h2>
+        <p className="text-xs text-mu">ผู้ซื้อเห็นป้ายเหล่านี้ที่หน้ารถและหน้าผู้ขาย</p>
+      </div>
+      {earned.length > 0 ? (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {earned.map((b) => (
+            <li key={b.key}>
+              <SellerBadge badge={b} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-mu">ยังไม่มีป้าย ลองทำตามด้านล่างเพื่อให้ผู้ซื้อไว้ใจมากขึ้น</p>
+      )}
+      {next.length > 0 && (
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {next.map((b) => (
+            <li key={b.key} className="flex gap-3 rounded-2xl bg-sf p-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-card text-mu">
+                <BadgeIcon badge={b.key} className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-tx">{b.label}</p>
+                <p className="mt-0.5 text-xs text-mu">
+                  {b.how}
+                  {b.key === "shop" && (
+                    <>
+                      {" "}
+                      <Link href="/my/profile#shop" className="font-medium text-ac2 hover:underline dark:text-ac">
+                        ตั้งหน้าร้าน →
+                      </Link>
+                    </>
+                  )}
+                </p>
+                {b.progress !== undefined && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <span
+                      className="h-1.5 flex-1 overflow-hidden rounded-full bg-card"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(b.progress * 100)}
+                      aria-label={b.label}
+                    >
+                      <span
+                        className="block h-full rounded-full bg-ac2 dark:bg-ac"
+                        style={{ width: `${Math.round(b.progress * 100)}%` }}
+                      />
+                    </span>
+                    <span className="shrink-0 text-xs tabular-nums text-mu">{b.progressLabel}</span>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -249,7 +348,20 @@ function waitLabel(car: MyCar, now: Date) {
 
 type SoldInfo = { buyers: BuyerOption[]; soldTo: string | null; reviewed: boolean };
 
-function CarRow({ car, stats, now, sold }: { car: MyCar; stats?: CarStats; now: Date; sold: SoldInfo | null }) {
+function CarRow({
+  car,
+  stats,
+  now,
+  plan,
+  sold,
+}: {
+  car: MyCar;
+  stats?: CarStats;
+  now: Date;
+  /** undefined: price plans are not set up yet (before 0016). */
+  plan: PricePlan | null | undefined;
+  sold: SoldInfo | null;
+}) {
   const cover = sortedImages(car)[0];
   const title = carTitle(car);
   const expiry = expiryOf(car, now);
@@ -325,6 +437,15 @@ function CarRow({ car, stats, now, sold }: { car: MyCar; stats?: CarStats; now: 
 
         <div className="mt-3 flex flex-wrap items-center gap-1">
           {live && stats && <BumpButton carId={car.id} waitLabel={waitLabel(car, now)} />}
+          {plan !== undefined && (live || plan) && (
+            <PricePlanButton
+              carId={car.id}
+              title={title}
+              price={car.price}
+              plan={plan}
+              nextLabel={plan ? dayMonth.format(new Date(plan.next_at)) : null}
+            />
+          )}
           {sold && (
             <SoldButton
               carId={car.id}

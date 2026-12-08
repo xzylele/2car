@@ -59,6 +59,12 @@ export type Seller = {
   province: string | null;
   avatar_path?: string | null;
   verified_at?: string | null;
+  /** Shop page at /shop/<slug> (0016_seller_tools.sql). */
+  shop_slug?: string | null;
+  shop_about?: string | null;
+  shop_hours?: string | null;
+  shop_address?: string | null;
+  shop_banner_path?: string | null;
 };
 
 export type CarWithSeller = Car & { seller_id: string; profiles: Seller };
@@ -235,6 +241,29 @@ export async function getSeller(id: string): Promise<SellerProfile | null> {
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
   return data as SellerProfile | null;
+}
+
+/** Shop addresses: 3–30 of a-z 0-9 and "-", not starting or ending with "-" (same check as in SQL). */
+export const SHOP_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
+
+/** The seller whose shop page is /shop/<slug>, or null (no such shop, or 0016 not run yet). */
+export async function getShop(slug: string): Promise<SellerProfile | null> {
+  if (isDemoMode || !SHOP_SLUG_RE.test(slug)) return null;
+  const { data, error } = await publicClient().from("profiles").select("*").eq("shop_slug", slug).maybeSingle();
+  if (error) return null;
+  return data as SellerProfile | null;
+}
+
+/** Every shop slug, for the sitemap (empty before 0016 is run). */
+export async function getShopSlugs(): Promise<string[]> {
+  if (isDemoMode) return [];
+  const { data, error } = await publicClient()
+    .from("profiles")
+    .select("shop_slug")
+    .not("shop_slug", "is", null)
+    .limit(5000);
+  if (error) return [];
+  return (data ?? []).map((r) => r.shop_slug as string);
 }
 
 export async function incrementCarView(id: string) {
