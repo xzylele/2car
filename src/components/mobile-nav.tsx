@@ -10,9 +10,11 @@ import { ACCOUNT_MENU, ADMIN_ITEM } from "./account-menu";
 import { Avatar } from "./avatar";
 import {
   CalculatorIcon,
+  CarIcon,
   ChartIcon,
   ChatIcon,
   CloseIcon,
+  GaugeIcon,
   GridIcon,
   HomeIcon,
   LogoutIcon,
@@ -166,6 +168,8 @@ const EXPLORE = [
   { href: "/brands", label: "ยี่ห้อรถ", icon: GridIcon },
   { href: "/estimate", label: "ประเมินราคา", icon: ChartIcon },
   { href: "/loan", label: "คำนวณค่างวด", icon: CalculatorIcon },
+  { href: "/cost", label: "ค่าใช้รถจริง", icon: GaugeIcon },
+  { href: "/compare", label: "เปรียบเทียบรถ", icon: CarIcon },
 ];
 
 function MenuSheetInner() {

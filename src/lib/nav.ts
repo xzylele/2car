@@ -3,6 +3,7 @@ export const NAV_ITEMS = [
   { href: "/brands", label: "ยี่ห้อรถ" },
   { href: "/estimate", label: "ประเมินราคา" },
   { href: "/loan", label: "คำนวณค่างวด" },
+  { href: "/cost", label: "ค่าใช้รถ" },
   { href: "/sell", label: "ขายรถ" },
 ];
 

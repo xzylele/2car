@@ -14,6 +14,7 @@ import {
 } from "@/lib/cars";
 import { formatMileage, formatNumber, formatPrice } from "@/lib/format";
 import { monthlyPayment } from "@/lib/loan";
+import { DEFAULT_INPUTS, ENERGY_PRICE, ownershipCost } from "@/lib/ownership-cost";
 import { carImageUrl } from "@/lib/supabase/env";
 import { RemoveFromCompare } from "./remove-button";
 
@@ -21,6 +22,8 @@ export const metadata: Metadata = {
   title: "เปรียบเทียบรถ",
   robots: { index: false },
 };
+
+const requestTime = () => Date.now();
 
 type Row = {
   label: string;
@@ -30,7 +33,26 @@ type Row = {
   best?: "low" | "high";
 };
 
-const rows: Row[] = [
+/** Rows that need the current year: true monthly cost with the default assumptions. */
+function costRows(year: number): Row[] {
+  const cost = (c: Car) => ownershipCost(c, { ...DEFAULT_INPUTS, energyPrice: ENERGY_PRICE[c.fuel] }, year);
+  return [
+    {
+      label: "ค่าใช้รถจริง / เดือน",
+      value: (c) => `฿${formatNumber(Math.round(cost(c).perMonth / 100) * 100)}`,
+      score: (c) => cost(c).perMonth,
+      best: "low",
+    },
+    {
+      label: "ต่อกิโลเมตร",
+      value: (c) => `฿${cost(c).perKm.toFixed(2)}`,
+      score: (c) => cost(c).perKm,
+      best: "low",
+    },
+  ];
+}
+
+const baseRows: Row[] = [
   { label: "ราคา", value: (c) => formatPrice(c.price), score: (c) => c.price, best: "low" },
   {
     label: "ผ่อนประมาณ / เดือน",
@@ -53,6 +75,11 @@ export default function ComparePage({ searchParams }: PageProps<"/compare">) {
     <>
       <PageHeader eyebrow="เครื่องมือ" title="เปรียบเทียบรถ">
         เทียบได้สูงสุด 3 คัน ช่องสีส้มคือคันที่ดีที่สุดในแถวนั้น ค่างวดคิดจากดาวน์ 20% ดอกเบี้ย 3.5% 72 งวด
+        ค่าใช้รถจริงคิดจากขับเดือนละ 1,500 กม. ใช้ 5 ปี รวมน้ำมัน ประกัน ภาษี ซ่อมบำรุง และค่าเสื่อม (ดูรายละเอียดที่{" "}
+        <Link href="/cost" className="underline">
+          หน้าค่าใช้รถ
+        </Link>
+        )
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4 py-8">
         <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-3xl bg-sf" />}>
@@ -80,6 +107,10 @@ async function CompareTable({ searchParams }: { searchParams: PageProps<"/compar
       </div>
     );
   }
+
+  const year = new Date(requestTime()).getFullYear();
+  const [first, ...rest] = baseRows;
+  const rows = [first, baseRows[1], ...costRows(year), ...rest.slice(1)];
 
   const bestIndex = (row: Row) => {
     if (!row.score || !row.best) return new Set<number>();

@@ -12,6 +12,7 @@ import { TrackView } from "@/components/recently-viewed";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareButtons } from "@/components/share-buttons";
 import { ChatIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
+import { CostCalculator } from "@/components/cost-calculator";
 import { LoanCalculator } from "@/components/loan-calculator";
 import { MarketPriceBox } from "@/components/market-price";
 import { ReportButton } from "@/components/report-button";
@@ -289,6 +290,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           <Suspense fallback={null}>
             <MarketPriceBox car={car} />
           </Suspense>
+        )}
+
+        {car.status !== "sold" && (
+          <section id="cost" className="scroll-mt-24">
+            <CostCalculator
+              car={{ price: car.price, year: car.year, mileage: car.mileage, fuel: car.fuel, body_type: car.body_type }}
+            />
+          </section>
         )}
 
         {car.description && (
