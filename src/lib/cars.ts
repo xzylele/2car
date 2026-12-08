@@ -142,6 +142,8 @@ export type CarFilters = {
   clean?: boolean;
   sort?: "latest" | "price_asc" | "price_desc" | "mileage_asc" | "year_desc";
   page?: number;
+  /** Model names as ILIKE patterns, any of them (used by /guides); not read from the URL query. */
+  modelPatterns?: string[];
   /** Exact model match by slug (used by /brands/[slug]/[model]); not read from the URL query. */
   modelSlug?: string;
   /** Exclude one car (used by "similar cars"). */
@@ -181,6 +183,9 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   }
   // "d-max" matches "D-Max" and "D Max": "_" is a single-character wildcard in ILIKE.
   if (filters.modelSlug) query = query.ilike("model", filters.modelSlug.replace(/[%_\\]/g, "").replace(/-/g, "_"));
+  if (filters.modelPatterns?.length) {
+    query = query.or(filters.modelPatterns.map((p) => `model.ilike.${p.replace(/[,()]/g, "")}`).join(","));
+  }
   if (filters.excludeId) query = query.neq("id", filters.excludeId);
   if (filters.sellerId) query = query.eq("seller_id", filters.sellerId);
   if (filters.createdAfter) query = query.gt("created_at", filters.createdAfter);

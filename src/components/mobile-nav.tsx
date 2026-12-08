@@ -9,6 +9,7 @@ import { accountStore, menuStore, unreadStore } from "@/lib/ui-store";
 import { ACCOUNT_MENU, ADMIN_ITEM } from "./account-menu";
 import { Avatar } from "./avatar";
 import {
+  BookIcon,
   CalculatorIcon,
   CarIcon,
   ChartIcon,
@@ -170,6 +171,7 @@ const EXPLORE = [
   { href: "/loan", label: "คำนวณค่างวด", icon: CalculatorIcon },
   { href: "/cost", label: "ค่าใช้รถจริง", icon: GaugeIcon },
   { href: "/compare", label: "เปรียบเทียบรถ", icon: CarIcon },
+  { href: "/guides", label: "คู่มือรถมือสอง", icon: BookIcon },
 ];
 
 function MenuSheetInner() {

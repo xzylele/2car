@@ -35,6 +35,7 @@ import {
   transmissionLabel,
 } from "@/lib/cars";
 import { formatMileage, formatNumber, formatPrice } from "@/lib/format";
+import { guideForModel, guideHref } from "@/lib/guides";
 import { SITE_URL, slugify } from "@/lib/site";
 import { carImageUrl } from "@/lib/supabase/env";
 
@@ -133,6 +134,8 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
     ["สี", car.color ?? "-"],
     ["จังหวัด", car.province],
   ];
+
+  const guide = guideForModel(car.brands.slug, car.model);
 
   const lineHref = seller?.line_id
     ? `https://line.me/ti/p/~${encodeURIComponent(seller.line_id)}`
@@ -290,6 +293,17 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
               </div>
             ))}
           </dl>
+          {guide && (
+            <Link
+              href={guideHref(guide)}
+              className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-sf px-4 py-3 text-sm hover:bg-ac/10"
+            >
+              <span className="text-tx">
+                📖 คู่มือซื้อ <b>{guide.brandName} {guide.name}</b> มือสอง: ปีไหนดี ต้องเช็กอะไร
+              </span>
+              <span className="shrink-0 font-semibold text-ac2 dark:text-ac">อ่าน →</span>
+            </Link>
+          )}
         </section>
 
         <Suspense fallback={null}>

@@ -194,7 +194,7 @@ export function SiteFooter() {
             <span>นัดดูรถในที่สาธารณะ ตรวจเล่มทะเบียนให้ตรงกับตัวรถ และอย่าโอนเงินมัดจำก่อนเห็นรถ</span>
           </p>
         </div>
-        <FooterGroup title="เมนู" links={NAV_ITEMS} />
+        <FooterGroup title="เมนู" links={[...NAV_ITEMS, { href: "/guides", label: "คู่มือรถมือสอง" }]} />
         <FooterGroup
           title="ยี่ห้อยอดนิยม"
           links={BRANDS.map(([slug, name]) => ({ href: `/brands/${slug}`, label: `รถมือสอง ${name}` }))}

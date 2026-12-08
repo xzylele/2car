@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CarGrid } from "@/components/car-card";
 import { getBrandModels, getBrands, listCars } from "@/lib/cars";
 import { formatNumber } from "@/lib/format";
+import { findGuide, guideForModel, guideHref } from "@/lib/guides";
 
 const LIMIT = 48;
 
@@ -43,6 +44,22 @@ export async function BrandListing({ brandSlug, modelSlug }: { brandSlug: string
       <p className="mt-1 text-mu">
         ประกาศขาย {heading} มือสอง {formatNumber(total)} คัน อัปเดตล่าสุด เลือกตามปี ราคา และจังหวัดใกล้คุณ
       </p>
+
+      {(() => {
+        const guide = model ? (guideForModel(brand.slug, model.name) ?? findGuide(brand.slug, model.slug)) : null;
+        return guide ? (
+          <Link
+            href={guideHref(guide)}
+            className="lift mt-5 flex items-center justify-between gap-3 rounded-2xl border border-ac/40 bg-ac/5 p-4"
+          >
+            <span>
+              <span className="block font-semibold text-tx">คู่มือซื้อ {heading} มือสอง</span>
+              <span className="block text-sm text-mu">ปีไหนน่าซื้อ ราคาแยกตามปี และเช็กลิสต์ก่อนซื้อ</span>
+            </span>
+            <span className="shrink-0 text-sm font-semibold text-ac2 dark:text-ac">อ่าน →</span>
+          </Link>
+        ) : null;
+      })()}
 
       {!model && models.length > 0 && (
         <div className="mt-5 flex flex-wrap gap-2">

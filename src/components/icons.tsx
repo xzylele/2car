@@ -173,6 +173,16 @@ export function UserIcon({ className = "size-5" }: IconProps) {
   );
 }
 
+export function BookIcon({ className = "size-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" />
+      <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
+      <path d="M8.5 7.5h7M8.5 11h5" />
+    </svg>
+  );
+}
+
 export function GridIcon({ className = "size-5" }: IconProps) {
   return (
     <svg {...base} className={className}>
