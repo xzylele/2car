@@ -205,3 +205,44 @@ input[type="range"] {
   }
   .scene-smoke { opacity: 0.6; }
 }
+
+/* Map (/map): province bubbles, dealer pins, "me" and its radius. */
+.map-bubble {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--ac) 88%, transparent);
+  color: var(--on);
+  font-weight: 700;
+  font-size: 13px;
+  border: 3px solid color-mix(in srgb, var(--card) 85%, transparent);
+  box-shadow: 0 6px 18px -6px rgb(0 0 0 / 0.45);
+  transition: transform 0.15s;
+}
+.map-bubble:hover { transform: scale(1.08); }
+.map-shop {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--inv);
+  font-size: 16px;
+  border: 2px solid var(--card);
+  box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.5);
+}
+.map-me {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #257de0;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 6px rgb(37 125 224 / 0.25);
+}
+.map-radius { stroke: #257de0; stroke-width: 2; fill: #257de0; fill-opacity: 0.08; }
+.leaflet-container { font-family: inherit; background: var(--sf); }
+[data-theme="dark"] .map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--card); color: var(--tx); }
+.leaflet-popup-content { font-size: 13px; line-height: 1.6; }
+.leaflet-popup-content a { color: var(--ac2); font-weight: 600; }

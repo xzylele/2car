@@ -20,6 +20,7 @@ import {
   HomeIcon,
   LogoutIcon,
   MenuIcon,
+  PinIcon,
   PlusIcon,
   SearchIcon,
 } from "./icons";
@@ -172,6 +173,7 @@ const EXPLORE = [
   { href: "/cost", label: "ค่าใช้รถจริง", icon: GaugeIcon },
   { href: "/compare", label: "เปรียบเทียบรถ", icon: CarIcon },
   { href: "/guides", label: "คู่มือรถมือสอง", icon: BookIcon },
+  { href: "/map", label: "แผนที่ / ใกล้ฉัน", icon: PinIcon },
 ];
 
 function MenuSheetInner() {

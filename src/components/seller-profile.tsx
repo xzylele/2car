@@ -27,6 +27,8 @@ export async function SellerProfileView({ seller }: { seller: SellerProfile }) {
   const address = seller.shop_address?.trim() || null;
   const hours = seller.shop_hours?.trim() || null;
   const about = seller.shop_about?.trim() || null;
+  const pin = seller.shop_lat != null && seller.shop_lng != null ? `${seller.shop_lat},${seller.shop_lng}` : null;
+  const mapQuery = pin ?? address;
 
   const contacts = (
     <div className="flex gap-2">
@@ -101,8 +103,8 @@ export async function SellerProfileView({ seller }: { seller: SellerProfile }) {
         </div>
       </section>
 
-      <div className={`mt-4 grid gap-4 ${shop && (about || hours || address) ? "lg:grid-cols-[1fr_22rem]" : ""}`}>
-        {shop && (about || hours || address) && (
+      <div className={`mt-4 grid gap-4 ${shop && (about || hours || mapQuery) ? "lg:grid-cols-[1fr_22rem]" : ""}`}>
+        {shop && (about || hours || mapQuery) && (
           <section className="rounded-3xl border border-ln bg-card p-6 lg:order-2" aria-label="ข้อมูลร้าน">
             {about && <p className="whitespace-pre-line text-sm leading-relaxed text-tx">{about}</p>}
             {(hours || address) && (
@@ -121,17 +123,17 @@ export async function SellerProfileView({ seller }: { seller: SellerProfile }) {
                 )}
               </dl>
             )}
-            {address && (
+            {mapQuery && (
               <>
                 <iframe
                   title={`แผนที่ ${name}`}
-                  src={mapsEmbed(address)}
+                  src={mapsEmbed(mapQuery)}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   className="mt-4 aspect-[4/3] w-full rounded-2xl border border-ln bg-sf"
                 />
                 <a
-                  href={mapsSearch(address)}
+                  href={mapsSearch(mapQuery)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-ac2 hover:underline dark:text-ac"

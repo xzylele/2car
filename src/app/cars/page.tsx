@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { CarGrid, CarGridSkeleton } from "@/components/car-card";
 import { FilterPanel } from "@/components/filter-panel";
@@ -12,6 +13,8 @@ import { marketVerdicts } from "@/lib/market-price";
 import { formatNumber } from "@/lib/format";
 import { searchQuery } from "@/lib/saved-searches";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { LOCATION_COOKIE, PROVINCE_CENTER, parsePoint } from "@/lib/geo";
 
 export const metadata: Metadata = {
   title: "ค้นหารถมือสอง",
@@ -41,22 +44,32 @@ export default function CarsPage({ searchParams }: PageProps<"/cars">) {
   );
 }
 
+/** Filters from the URL, with near=me / near=<province> turned into a point. */
+async function readFilters(sp: Awaited<SearchParams>): Promise<CarFilters & { nearMissing?: boolean }> {
+  const filters = parseFilters(sp);
+  if (!filters.near) return filters;
+  const point =
+    filters.near === "me" ? parsePoint((await cookies()).get(LOCATION_COOKIE)?.value) : PROVINCE_CENTER[filters.near];
+  if (!point) return { ...filters, near: undefined, sort: filters.sort === "near" ? undefined : filters.sort, nearMissing: true };
+  return { ...filters, nearPoint: point, sort: filters.sort ?? "near" };
+}
+
 async function Filters({ searchParams }: { searchParams: SearchParams }) {
   const [sp, brands] = await Promise.all([searchParams, getBrands()]);
-  const filters = parseFilters(sp);
+  const { nearMissing, ...filters } = await readFilters(sp);
   const activeCount = Object.entries(filters).filter(
-    ([k, v]) => v !== undefined && k !== "sort" && k !== "page",
+    ([k, v]) => v !== undefined && !["sort", "page", "nearPoint", "within"].includes(k),
   ).length;
   return (
     <FilterPanel activeCount={activeCount}>
-      <SearchFilters brands={brands} filters={filters} />
+      <SearchFilters brands={brands} filters={filters} nearMissing={nearMissing} />
     </FilterPanel>
   );
 }
 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
-  const filters = parseFilters(sp);
+  const filters = await readFilters(sp);
   const { cars: found, total } = await listCars(filters);
   // "ราคาดีกว่าตลาด" badges: one extra query for the whole page.
   const verdicts = await marketVerdicts(found);
@@ -77,7 +90,12 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-mu">พบ {formatNumber(total)} คัน</p>
+        <p className="text-sm text-mu">
+          พบ {formatNumber(total)} คัน
+          <Link href="/map" className="ml-3 font-semibold text-ac2 hover:underline dark:text-ac">
+            🗺 ดูบนแผนที่
+          </Link>
+        </p>
         <Suspense fallback={null}>
           <SaveSearch filters={filters} />
         </Suspense>

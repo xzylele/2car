@@ -50,6 +50,8 @@ async function ProfileContent() {
       userId={user.id}
       siteHost={SITE_URL.replace(/^https?:\/\//, "")}
       bannerPath={(data?.shop_banner_path as string | null | undefined) ?? null}
+      pin={data?.shop_lat != null && data?.shop_lng != null ? { lat: data.shop_lat, lng: data.shop_lng } : null}
+      province={data?.province ?? null}
       values={{
         shop_slug: data?.shop_slug ?? "",
         shop_about: data?.shop_about ?? "",

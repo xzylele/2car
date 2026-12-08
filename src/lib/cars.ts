@@ -1,6 +1,8 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { MOCK_BRANDS, MOCK_CARS, getMockCar, getMockSeller, listMockCars } from "./mock-cars";
 import type { Condition } from "./condition";
+import { type LatLng, WITHIN_KM, carPoint, distanceKm, provincesNear } from "./geo";
+import { PROVINCES } from "./provinces";
 import { slugify } from "./site";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./supabase/env";
 
@@ -50,6 +52,8 @@ export type Car = {
   /** Seller's condition checklist (0017_car_condition.sql); see src/lib/condition.ts. */
   condition?: Condition | null;
   condition_updated_at?: string | null;
+  /** Straight-line km from the visitor, filled in by searches near a place. */
+  distance_km?: number;
   /** Price vs similar listings, filled in by pages that show it (src/lib/market-price.ts). */
   market?: "good" | "fair" | "high";
   brands: Pick<Brand, "name" | "slug">;
@@ -69,6 +73,9 @@ export type Seller = {
   shop_hours?: string | null;
   shop_address?: string | null;
   shop_banner_path?: string | null;
+  /** Shop pin on the map (0018_map.sql). */
+  shop_lat?: number | null;
+  shop_lng?: number | null;
 };
 
 export type CarWithSeller = Car & { seller_id: string; profiles: Seller };
@@ -140,7 +147,13 @@ export type CarFilters = {
   verified?: boolean;
   /** Seller declared no major crash and no flood (0017_car_condition.sql). */
   clean?: boolean;
-  sort?: "latest" | "price_asc" | "price_desc" | "mileage_asc" | "year_desc";
+  /** Near "me" (the visitor's saved position) or near a province's town. */
+  near?: string;
+  /** Radius for `near`, km. */
+  within?: number;
+  /** The resolved point for `near` (set by the page: "me" lives in a cookie, not the URL). */
+  nearPoint?: LatLng;
+  sort?: "latest" | "price_asc" | "price_desc" | "mileage_asc" | "year_desc" | "near";
   page?: number;
   /** Model names as ILIKE patterns, any of them (used by /guides); not read from the URL query. */
   modelPatterns?: string[];
@@ -183,6 +196,9 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   }
   // "d-max" matches "D-Max" and "D Max": "_" is a single-character wildcard in ILIKE.
   if (filters.modelSlug) query = query.ilike("model", filters.modelSlug.replace(/[%_\\]/g, "").replace(/-/g, "_"));
+  if (filters.nearPoint) {
+    query = query.in("province", provincesNear(filters.nearPoint, filters.within ?? 50));
+  }
   if (filters.modelPatterns?.length) {
     query = query.or(filters.modelPatterns.map((p) => `model.ilike.${p.replace(/[,()]/g, "")}`).join(","));
   }
@@ -209,10 +225,46 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   }
 
   const from = (page - 1) * limit;
+  const point = filters.nearPoint;
+
+  // Nearest first: distance is not a column, so take the nearest provinces' cars and sort here.
+  if (point && filters.sort === "near") {
+    const { data, count, error } = await query.range(0, NEAR_CAP - 1);
+    if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+    const all = await withDistances((data ?? []) as unknown as Car[], point);
+    all.sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9));
+    return { cars: all.slice(from, from + limit), total: Math.min(count ?? 0, NEAR_CAP) };
+  }
+
   const { data, count, error } = await query.range(from, from + limit - 1);
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
+  const cars = (data ?? []) as unknown as Car[];
+  return { cars: point ? await withDistances(cars, point) : cars, total: count ?? 0 };
+}
 
-  return { cars: (data ?? []) as unknown as Car[], total: count ?? 0 };
+/** Most cars sorted by distance at once (a few nearby provinces rarely have more). */
+const NEAR_CAP = 300;
+
+/** Adds distance_km: from the dealer's shop pin when set (0018_map.sql), else the province town. */
+async function withDistances(cars: Car[], from: LatLng): Promise<Car[]> {
+  const sellerIds = [...new Set(cars.map((c) => (c as Car & { seller_id?: string }).seller_id).filter(Boolean))] as string[];
+  const pins = new Map<string, LatLng>();
+  if (sellerIds.length) {
+    const { data, error } = await publicClient()
+      .from("profiles")
+      .select("id, shop_lat, shop_lng")
+      .in("id", sellerIds)
+      .not("shop_lat", "is", null);
+    if (!error) {
+      for (const r of (data ?? []) as { id: string; shop_lat: number; shop_lng: number }[]) {
+        pins.set(r.id, { lat: r.shop_lat, lng: r.shop_lng });
+      }
+    }
+  }
+  return cars.map((c) => {
+    const at = carPoint(c.province, pins.get((c as Car & { seller_id?: string }).seller_id ?? ""));
+    return at ? { ...c, distance_km: distanceKm(from, at) } : c;
+  });
 }
 
 export async function getCar(id: string): Promise<CarWithSeller | null> {
@@ -400,7 +452,9 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     province: str("province"),
     verified: str("verified") === "1" ? true : undefined,
     clean: str("clean") === "1" ? true : undefined,
-    sort: oneOf("sort", ["latest", "price_asc", "price_desc", "mileage_asc", "year_desc"] as const),
+    near: ((n) => (n === "me" || (PROVINCES as readonly string[]).includes(n ?? "") ? n : undefined))(str("near")),
+    within: ((n) => (WITHIN_KM as readonly number[]).includes(n ?? 0) ? n : undefined)(num("within")),
+    sort: oneOf("sort", ["latest", "price_asc", "price_desc", "mileage_asc", "year_desc", "near"] as const),
     page: num("page"),
   };
 }

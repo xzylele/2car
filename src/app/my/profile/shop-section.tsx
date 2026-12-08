@@ -8,6 +8,7 @@ import { resizeImage } from "@/lib/image-resize";
 import { createClient } from "@/lib/supabase/client";
 import { CAR_IMAGES_BUCKET, carImageUrl } from "@/lib/supabase/env";
 import { type ShopField, type ShopState, updateShop } from "./actions";
+import { ShopPin } from "./shop-pin";
 
 export type ShopValues = Record<ShopField, string>;
 
@@ -22,12 +23,16 @@ export function ShopSection({
   siteHost,
   values: initialValues,
   bannerPath,
+  pin,
+  province,
 }: {
   userId: string;
   /** e.g. 2carth.vercel.app, to show the full address. */
   siteHost: string;
   values: ShopValues;
   bannerPath: string | null;
+  pin: { lat: number; lng: number } | null;
+  province: string | null;
 }) {
   const [state, formAction, pending] = useActionState(updateShop, initialState);
   const values = state.values ?? initialValues;
@@ -133,6 +138,8 @@ export function ShopSection({
           />
           {err.shop_address && <span className="mt-1 block text-xs text-red-600 dark:text-red-400">{err.shop_address}</span>}
         </label>
+
+        <ShopPin initial={pin} province={province} />
 
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button

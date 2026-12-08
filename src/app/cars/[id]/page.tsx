@@ -36,6 +36,8 @@ import {
 } from "@/lib/cars";
 import { formatMileage, formatNumber, formatPrice } from "@/lib/format";
 import { guideForModel, guideHref } from "@/lib/guides";
+import { carPoint } from "@/lib/geo";
+import { DistanceFromMe } from "@/components/distance-from-me";
 import { SITE_URL, slugify } from "@/lib/site";
 import { carImageUrl } from "@/lib/supabase/env";
 
@@ -289,7 +291,10 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             {specs.map(([k, v]) => (
               <div key={k}>
                 <dt className="text-mu">{k}</dt>
-                <dd className="font-medium">{v}</dd>
+                <dd className="font-medium">
+                  {v}
+                  {k === "จังหวัด" && <DistanceFromMe at={carPoint(car.province, seller)} />}
+                </dd>
               </div>
             ))}
           </dl>

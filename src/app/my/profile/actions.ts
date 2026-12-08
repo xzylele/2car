@@ -145,9 +145,16 @@ export async function updateShop(_prev: ShopState, formData: FormData): Promise<
   }
   if (Object.keys(errors).length > 0) return { ok: false, message: "กรุณาตรวจสอบข้อมูลอีกครั้ง", errors, values };
 
+  // Shop pin (0018_map.sql): both or neither, inside Thailand.
+  const lat = Number(formData.get("shop_lat"));
+  const lng = Number(formData.get("shop_lng"));
+  const hasPin = formData.get("shop_lat") !== "" && Number.isFinite(lat) && Number.isFinite(lng) && lat > 5 && lat < 21 && lng > 97 && lng < 106;
+  const pinFields = formData.has("shop_pin_changed") ? { shop_lat: hasPin ? lat : null, shop_lng: hasPin ? lng : null } : {};
+
   const { error } = await supabase
     .from("profiles")
     .update({
+      ...pinFields,
       shop_slug: slug || null,
       shop_about: values.shop_about || null,
       shop_hours: values.shop_hours || null,
@@ -161,7 +168,11 @@ export async function updateShop(_prev: ShopState, formData: FormData): Promise<
     const missing = error.code === "PGRST204" || /shop_/.test(error.message);
     return {
       ok: false,
-      message: missing ? "ยังใช้ไม่ได้: ต้องรัน 0016_seller_tools.sql ก่อน" : `บันทึกไม่สำเร็จ: ${error.message}`,
+      message: missing
+        ? /shop_l(at|ng)/.test(error.message)
+          ? "ยังบันทึกหมุดร้านไม่ได้: ต้องรัน 0018_map.sql ก่อน"
+          : "ยังใช้ไม่ได้: ต้องรัน 0016_seller_tools.sql ก่อน"
+        : `บันทึกไม่สำเร็จ: ${error.message}`,
       errors: {},
       values,
     };

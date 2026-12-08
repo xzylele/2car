@@ -102,7 +102,7 @@ export function listMockCars(filters: CarFilters, limit: number) {
     mileage_asc: (a: Car, b: Car) => a.mileage - b.mileage,
     year_desc: (a: Car, b: Car) => b.year - a.year,
     latest: (a: Car, b: Car) => b.created_at.localeCompare(a.created_at),
-  }[filters.sort ?? "latest"];
+  }[filters.sort === "near" || !filters.sort ? "latest" : filters.sort];
   cars = [...cars].sort(by);
 
   const page = Math.max(1, filters.page ?? 1);

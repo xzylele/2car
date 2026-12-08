@@ -6,6 +6,7 @@ import {
   transmissionLabel,
 } from "@/lib/cars";
 import { PROVINCES } from "@/lib/provinces";
+import { NearMe } from "./near-me";
 
 const field =
   "w-full rounded-xl border-[1.5px] border-ln bg-card px-3 py-2.5 text-sm text-tx transition-colors hover:border-ac/60 focus:border-ac focus:outline-none focus:ring-4 focus:ring-ac/15";
@@ -18,10 +19,13 @@ export function SearchFilters({
   brands,
   filters = {},
   compact = false,
+  nearMissing = false,
 }: {
   brands: Brand[];
   filters?: CarFilters;
   compact?: boolean;
+  /** near=me without a saved position. */
+  nearMissing?: boolean;
 }) {
   return (
     <form
@@ -107,6 +111,8 @@ export function SearchFilters({
         </>
       )}
 
+      {!compact && <NearMe near={filters.near} within={filters.within} missing={nearMissing} />}
+
       <select name="province" defaultValue={filters.province ?? ""} className={field} aria-label="จังหวัด">
         <option value="">ทุกจังหวัด</option>
         {PROVINCES.map((p) => (
@@ -136,6 +142,7 @@ export function SearchFilters({
 
       {!compact && (
         <select name="sort" defaultValue={filters.sort ?? "latest"} className={field} aria-label="เรียงตาม">
+          {filters.near && <option value="near">ใกล้ที่สุด</option>}
           <option value="latest">ลงประกาศล่าสุด</option>
           <option value="price_asc">ราคาต่ำ → สูง</option>
           <option value="price_desc">ราคาสูง → ต่ำ</option>

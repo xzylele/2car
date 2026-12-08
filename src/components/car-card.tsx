@@ -8,6 +8,7 @@ import { CompareButton } from "./compare-button";
 import { FavoriteButton } from "./favorite-button";
 import { VerifiedBadge } from "./seller-trust";
 import { isClean } from "@/lib/condition";
+import { distanceLabel } from "@/lib/geo";
 import { CalendarIcon, GaugeIcon, GearIcon, PinIcon } from "./icons";
 
 export function CarCard({ car }: { car: Car }) {
@@ -105,6 +106,9 @@ export function CarCard({ car }: { car: Car }) {
           </ul>
           <p className="mt-2 flex items-center gap-1 text-xs text-mu">
             <PinIcon className="size-3.5" /> <span className="truncate">{car.province}</span>
+            {car.distance_km !== undefined && (
+              <span className="shrink-0 font-semibold text-tx">· {distanceLabel(car.distance_km)}</span>
+            )}
             {car.trust?.verified_at && (
               <span className="ml-auto shrink-0">
                 <VerifiedBadge />
