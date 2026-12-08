@@ -173,9 +173,11 @@ export async function getMarketComparison(q: MarketQuery & { price: number }): P
   };
 }
 
-/** Verdicts for a page of cards in one query: only cars with enough comparables get one. */
-export async function marketVerdicts(cars: Pick<Car, "id" | "brands" | "model" | "year" | "price" | "mileage">[]) {
-  const out = new Map<string, Verdict>();
+type MarketCar = Pick<Car, "id" | "brands" | "model" | "year" | "price" | "mileage">;
+
+/** Market estimates for many cars in one query: only cars with enough comparables get one. */
+async function marketEstimates(cars: MarketCar[]) {
+  const out = new Map<string, MarketEstimate>();
   if (cars.length === 0) return out;
   const years = cars.map((c) => c.year);
   const rows = await fetchRows([...new Set(cars.map((c) => c.brands.slug))], [Math.min(...years), Math.max(...years)]);
@@ -190,7 +192,29 @@ export async function marketVerdicts(cars: Pick<Car, "id" | "brands" | "model" |
       mileage: c.mileage,
       excludeId: c.id,
     });
+    if (e) out.set(c.id, e);
+  }
+  return out;
+}
+
+/** Verdicts for a page of cards in one query: only cars with enough comparables get one. */
+export async function marketVerdicts(cars: MarketCar[]) {
+  const estimates = await marketEstimates(cars);
+  const out = new Map<string, Verdict>();
+  for (const c of cars) {
+    const e = estimates.get(c.id);
     if (e) out.set(c.id, verdict(c.price, e));
+  }
+  return out;
+}
+
+/** Price relative to the market median (0.6 = 40% below) for cars that have an estimate. */
+export async function marketRatios(cars: MarketCar[]) {
+  const estimates = await marketEstimates(cars);
+  const out = new Map<string, { ratio: number; mid: number }>();
+  for (const c of cars) {
+    const e = estimates.get(c.id);
+    if (e && e.mid > 0) out.set(c.id, { ratio: c.price / e.mid, mid: e.mid });
   }
   return out;
 }

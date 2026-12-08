@@ -10,6 +10,7 @@ import {
   clockTime,
   dayLabel,
 } from "@/lib/chat";
+import { SCAM_WARNING, scamSignals } from "@/lib/scam-check";
 import { createClient } from "@/lib/supabase/client";
 import { AppointmentCard, OfferCard } from "./chat-cards";
 import { AppointmentPanel, OfferPanel } from "./chat-tools";
@@ -236,6 +237,29 @@ export function ChatThread({
                 {!mine && <span className="text-[11px] text-mu">{clockTime(m.created_at)}</span>}
               </div>
             );
+            // Warn the reader (never the sender) when a message looks like a common scam.
+            const signals = mine ? [] : scamSignals(m.body);
+            if (signals.length > 0) {
+              content = (
+                <>
+                  {content}
+                  <div
+                    role="note"
+                    className="mt-1 max-w-[85%] rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+                  >
+                    <p className="font-semibold">⚠️ ระวังมิจฉาชีพ</p>
+                    <ul className="mt-0.5 space-y-0.5">
+                      {signals.map((sg) => (
+                        <li key={sg}>{SCAM_WARNING[sg]}</li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-amber-900/80 dark:text-amber-200/80">
+                      ถ้าน่าสงสัย กด &ldquo;รายงาน&rdquo; ที่หัวแชทเพื่อแจ้งทีมงาน
+                    </p>
+                  </div>
+                </>
+              );
+            }
           }
           return (
             <div key={m.id}>
@@ -328,6 +352,11 @@ export function ChatThread({
           {error && (
             <p role="alert" className="mb-2 text-sm text-red-600 dark:text-red-400">
               {error}
+            </p>
+          )}
+          {scamSignals(text).includes("otp") && (
+            <p className="mb-2 text-xs text-amber-800 dark:text-amber-200">
+              ⚠️ อย่าส่งรหัส OTP หรือรหัสผ่านให้ใคร แม้อีกฝ่ายจะบอกว่าเป็นทีมงาน
             </p>
           )}
           <form
