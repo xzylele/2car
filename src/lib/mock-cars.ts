@@ -91,8 +91,9 @@ export function listMockCars(filters: CarFilters, limit: number) {
       (!filters.excludeId || c.id !== filters.excludeId) &&
       (!filters.sellerId || c.seller_id === filters.sellerId) &&
       (!filters.createdAfter || c.created_at > filters.createdAfter) &&
-      // Demo sellers are never "recommended".
-      !filters.verified,
+      // Demo sellers are never "recommended" and demo cars have no condition report.
+      !filters.verified &&
+      !filters.clean,
   );
 
   const by = {

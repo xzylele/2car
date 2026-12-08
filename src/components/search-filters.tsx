@@ -128,6 +128,13 @@ export function SearchFilters({
       )}
 
       {!compact && (
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border-[1.5px] border-ln bg-card px-3 py-2.5 text-sm text-tx hover:border-ac/60">
+          <input type="checkbox" name="clean" value="1" defaultChecked={filters.clean} className="size-4 accent-ac" />
+          ไม่ชน ไม่จมน้ำ
+        </label>
+      )}
+
+      {!compact && (
         <select name="sort" defaultValue={filters.sort ?? "latest"} className={field} aria-label="เรียงตาม">
           <option value="latest">ลงประกาศล่าสุด</option>
           <option value="price_asc">ราคาต่ำ → สูง</option>

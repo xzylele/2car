@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { MOCK_BRANDS, MOCK_CARS, getMockCar, getMockSeller, listMockCars } from "./mock-cars";
+import type { Condition } from "./condition";
 import { slugify } from "./site";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "./supabase/env";
 
@@ -46,6 +47,9 @@ export type Car = {
   /** Computed by the database: expires_at has passed. Public lists leave these out. */
   expired?: boolean;
   trust?: { verified_at: string | null } | null;
+  /** Seller's condition checklist (0017_car_condition.sql); see src/lib/condition.ts. */
+  condition?: Condition | null;
+  condition_updated_at?: string | null;
   /** Price vs similar listings, filled in by pages that show it (src/lib/market-price.ts). */
   market?: "good" | "fair" | "high";
   brands: Pick<Brand, "name" | "slug">;
@@ -134,6 +138,8 @@ export type CarFilters = {
   province?: string;
   /** Only sellers an admin marked as recommended. */
   verified?: boolean;
+  /** Seller declared no major crash and no flood (0017_car_condition.sql). */
+  clean?: boolean;
   sort?: "latest" | "price_asc" | "price_desc" | "mileage_asc" | "year_desc";
   page?: number;
   /** Exact model match by slug (used by /brands/[slug]/[model]); not read from the URL query. */
@@ -170,6 +176,9 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   if (filters.body) query = query.eq("body_type", filters.body);
   if (filters.province) query = query.eq("province", filters.province);
   if (filters.verified) query = query.not("trust.verified_at", "is", null);
+  if (filters.clean) {
+    query = query.eq("condition->items->>no_major_crash", "yes").eq("condition->items->>no_flood", "yes");
+  }
   // "d-max" matches "D-Max" and "D Max": "_" is a single-character wildcard in ILIKE.
   if (filters.modelSlug) query = query.ilike("model", filters.modelSlug.replace(/[%_\\]/g, "").replace(/-/g, "_"));
   if (filters.excludeId) query = query.neq("id", filters.excludeId);
@@ -385,6 +394,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     body: oneOf("body", ["sedan", "hatchback", "suv", "pickup", "van", "coupe", "other"] as const),
     province: str("province"),
     verified: str("verified") === "1" ? true : undefined,
+    clean: str("clean") === "1" ? true : undefined,
     sort: oneOf("sort", ["latest", "price_asc", "price_desc", "mileage_asc", "year_desc"] as const),
     page: num("page"),
   };

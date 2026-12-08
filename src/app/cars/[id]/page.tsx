@@ -12,6 +12,7 @@ import { TrackView } from "@/components/recently-viewed";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ShareButtons } from "@/components/share-buttons";
 import { ChatIcon, PhoneIcon, ShieldIcon } from "@/components/icons";
+import { ConditionReport } from "@/components/condition-report";
 import { CostCalculator } from "@/components/cost-calculator";
 import { LoanCalculator } from "@/components/loan-calculator";
 import { MarketPriceBox } from "@/components/market-price";
@@ -291,6 +292,10 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
           </dl>
         </section>
 
+        <Suspense fallback={null}>
+          <CarCondition car={car} />
+        </Suspense>
+
         {car.status !== "sold" && (
           <Suspense fallback={null}>
             <MarketPriceBox car={car} />
@@ -338,6 +343,14 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
         <SimilarCars car={car} />
       </Suspense>
     </div>
+  );
+}
+
+// The condition report; with none yet, only the seller sees an invitation to add one.
+async function CarCondition({ car }: { car: CarWithSeller }) {
+  const isOwner = isDemoMode ? false : (await getUser())?.id === car.seller_id;
+  return (
+    <ConditionReport carId={car.id} condition={car.condition} updatedAt={car.condition_updated_at} isOwner={isOwner} />
   );
 }
 

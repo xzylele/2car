@@ -465,6 +465,16 @@ function CarRow({
                 </button>
               </form>
             ))}
+          {car.status !== "sold" && (
+            <Link
+              href={`/my/cars/${car.id}/condition`}
+              className={`rounded-lg px-3 py-1.5 text-sm ${
+                car.condition ? "border border-ln hover:bg-sf" : "bg-ac/10 font-medium text-ac2 hover:bg-ac/15 dark:text-ac"
+              }`}
+            >
+              {car.condition ? "📋 สภาพรถ" : "📋 เพิ่มข้อมูลสภาพรถ"}
+            </Link>
+          )}
           <Link href={`/my/cars/${car.id}/edit`} className="rounded-lg px-3 py-1.5 text-sm text-ac2 hover:bg-sf">
             แก้ไข
           </Link>

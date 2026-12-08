@@ -7,6 +7,7 @@ import { carImageUrl } from "@/lib/supabase/env";
 import { CompareButton } from "./compare-button";
 import { FavoriteButton } from "./favorite-button";
 import { VerifiedBadge } from "./seller-trust";
+import { isClean } from "@/lib/condition";
 import { CalendarIcon, GaugeIcon, GearIcon, PinIcon } from "./icons";
 
 export function CarCard({ car }: { car: Car }) {
@@ -93,6 +94,14 @@ export function CarCard({ car }: { car: Car }) {
             <li className="flex items-center gap-1 rounded-full bg-sf px-2.5 py-1">
               <GearIcon className="size-3.5 text-ac2" /> {transmissionLabel[car.transmission].replace("เกียร์", "").trim()}
             </li>
+            {isClean(car.condition) && (
+              <li
+                className="rounded-full bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-800 dark:text-emerald-300"
+                title="ผู้ขายยืนยันว่าไม่เคยชนหนักและไม่เคยจมน้ำ"
+              >
+                ✓ ไม่ชน ไม่จมน้ำ
+              </li>
+            )}
           </ul>
           <p className="mt-2 flex items-center gap-1 text-xs text-mu">
             <PinIcon className="size-3.5" /> <span className="truncate">{car.province}</span>
