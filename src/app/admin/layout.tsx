@@ -4,6 +4,7 @@ import { TabNav } from "@/components/tab-nav";
 export const metadata: Metadata = { title: { default: "แอดมิน", template: "%s · แอดมิน | 2car" }, robots: { index: false } };
 
 const TABS = [
+  { href: "/admin/overview", label: "ภาพรวม" },
   { href: "/admin", label: "รายงาน", exact: true },
   { href: "/admin/chats", label: "รายงานแชท" },
   { href: "/admin/risk", label: "น่าสงสัย" },

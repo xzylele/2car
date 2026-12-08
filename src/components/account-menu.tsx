@@ -20,7 +20,7 @@ export const ACCOUNT_MENU: { href: string; label: string; icon: Icon; unread?: b
   { href: "/my/reviews", label: "รีวิว", icon: StarIcon },
   { href: "/my/profile", label: "โปรไฟล์", icon: UserIcon },
 ];
-export const ADMIN_ITEM = { href: "/admin", label: "แอดมิน", icon: ShieldIcon as Icon };
+export const ADMIN_ITEM = { href: "/admin/overview", label: "แอดมิน", icon: ShieldIcon as Icon };
 
 /** Desktop: avatar button that opens a dropdown with the account pages. */
 export function AccountMenu({ account }: { account: Account }) {
