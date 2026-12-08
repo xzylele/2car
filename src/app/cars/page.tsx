@@ -29,7 +29,7 @@ export default function CarsPage({ searchParams }: PageProps<"/cars">) {
       กรองตามงบ ปี ไมล์ เกียร์ และจังหวัด แล้วกดดูรายละเอียดรถที่สนใจ
     </PageHeader>
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-sf" />}>
           <Filters searchParams={searchParams} />
         </Suspense>
