@@ -64,11 +64,12 @@ function AccountMenuInner({ account }: { account: Account }) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={`บัญชีของ ${account.name}`}
-        className={`btn flex items-center gap-1.5 rounded-full border-[1.5px] py-0.5 pl-0.5 pr-2.5 transition-colors ${
+        className={`btn flex items-center gap-1.5 rounded-full border-[1.5px] py-0.5 pl-0.5 pr-2.5 text-sm xl:gap-2 xl:pr-3 font-semibold text-tx transition-colors ${
           open ? "border-ac bg-card" : "border-ln bg-card hover:border-ac"
         }`}
       >
         <Avatar path={account.avatarPath} name={account.name} size={34} />
+        <span className="hidden max-w-[7rem] truncate xl:inline">{account.name}</span>
         <svg
           aria-hidden
           viewBox="0 0 24 24"
