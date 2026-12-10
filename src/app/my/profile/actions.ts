@@ -57,14 +57,15 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
 
   const { error } = await supabase
     .from("profiles")
-    .update({
-      display_name: displayName,
-      phone,
-      line_id: lineId || null,
-      province: province || null,
-    })
+    .update({ display_name: displayName, province: province || null })
     .eq("id", user.id);
-  if (error) return { ok: false, message: `บันทึกไม่สำเร็จ: ${error.message}`, errors: {}, values: submitted };
+  // Phone and LINE are private (0020_security_hardening.sql): shown only while selling.
+  const { error: contactError } = error
+    ? { error: null }
+    : await supabase
+        .from("profile_contacts")
+        .upsert({ user_id: user.id, phone, line_id: lineId || null, updated_at: new Date().toISOString() });
+  if (error || contactError) return { ok: false, message: `บันทึกไม่สำเร็จ: ${(error ?? contactError)!.message}`, errors: {}, values: submitted };
 
   refresh();
   return { ok: true, message: "บันทึกโปรไฟล์แล้ว", errors: {}, values: { ...submitted, phone: phone ?? "" } };

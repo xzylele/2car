@@ -149,9 +149,14 @@ export function CarForm({
       setProgress("กำลังบันทึกข้อมูลผู้ขาย...");
       const { error: profileError } = await supabase
         .from("profiles")
-        .update({ display_name: get("display_name") || null, phone: phone || null, line_id: lineId || null })
+        .update({ display_name: get("display_name").slice(0, 60) || null })
         .eq("id", userId);
       if (profileError) throw profileError;
+      // Phone and LINE are private (0020_security_hardening.sql): public only while selling.
+      const { error: contactError } = await supabase
+        .from("profile_contacts")
+        .upsert({ user_id: userId, phone: phone || null, line_id: lineId || null, updated_at: new Date().toISOString() });
+      if (contactError) throw contactError;
 
       // 2) The car itself.
       setProgress("กำลังบันทึกข้อมูลรถ...");

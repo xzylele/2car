@@ -267,6 +267,19 @@ async function withDistances(cars: Car[], from: LatLng): Promise<Car[]> {
   });
 }
 
+/**
+ * Phone and LINE live in profile_contacts (0020_security_hardening.sql), readable only while
+ * the seller has a listing on sale or a shop, so they are embedded next to the profile.
+ */
+export const CONTACT_EMBED = "contact:profile_contacts(phone, line_id)";
+type Contact = { phone: string | null; line_id: string | null };
+export type WithContact<T> = Omit<T, "phone" | "line_id"> & { contact?: Contact | null };
+
+export function flattenContact<T extends { contact?: Contact | null }>(p: T): Omit<T, "contact"> & Contact {
+  const { contact, ...rest } = p;
+  return { ...rest, phone: contact?.phone ?? null, line_id: contact?.line_id ?? null };
+}
+
 export async function getCar(id: string): Promise<CarWithSeller | null> {
   if (isDemoMode) return getMockCar(id);
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -274,11 +287,13 @@ export async function getCar(id: string): Promise<CarWithSeller | null> {
   const { data, error } = await publicClient()
     .from("cars")
     // cars↔profiles is linked twice (seller_id and via favorites): name the FK to use.
-    .select(`${CAR_LIST_SELECT}, profiles!cars_seller_id_fkey(*)`)
+    .select(`${CAR_LIST_SELECT}, profiles!cars_seller_id_fkey(*, ${CONTACT_EMBED})`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
-  return data as unknown as CarWithSeller | null;
+  if (!data) return null;
+  const car = data as unknown as CarWithSeller & { profiles: WithContact<Seller> | null };
+  return { ...car, profiles: car.profiles && flattenContact(car.profiles) } as CarWithSeller;
 }
 
 // Public listings by id, returned in the order the ids were given (unknown/hidden ids are dropped).
@@ -301,12 +316,11 @@ export async function getSeller(id: string): Promise<SellerProfile | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { data, error } = await publicClient()
     .from("profiles")
-    // "*" so avatar_path is included once 0003_avatars.sql has run.
-    .select("*")
+    .select(`*, ${CONTACT_EMBED}`)
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
-  return data as SellerProfile | null;
+  return data && (flattenContact(data as WithContact<SellerProfile>) as SellerProfile);
 }
 
 /** Shop addresses: 3–30 of a-z 0-9 and "-", not starting or ending with "-" (same check as in SQL). */
@@ -315,9 +329,9 @@ export const SHOP_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 /** The seller whose shop page is /shop/<slug>, or null (no such shop, or 0016 not run yet). */
 export async function getShop(slug: string): Promise<SellerProfile | null> {
   if (isDemoMode || !SHOP_SLUG_RE.test(slug)) return null;
-  const { data, error } = await publicClient().from("profiles").select("*").eq("shop_slug", slug).maybeSingle();
+  const { data, error } = await publicClient().from("profiles").select(`*, ${CONTACT_EMBED}`).eq("shop_slug", slug).maybeSingle();
   if (error) return null;
-  return data as SellerProfile | null;
+  return data && (flattenContact(data as WithContact<SellerProfile>) as SellerProfile);
 }
 
 /** Every shop slug, for the sitemap (empty before 0016 is run). */

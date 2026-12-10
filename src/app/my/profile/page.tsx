@@ -28,7 +28,7 @@ async function ProfileContent() {
   const { data, error } = await supabase
     .from("profiles")
     // "*" so the page still works before 0003_avatars.sql adds avatar_path.
-    .select("*")
+    .select("*, contact:profile_contacts(phone, line_id)")
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
@@ -41,8 +41,8 @@ async function ProfileContent() {
       avatarPath={(data?.avatar_path as string | null | undefined) ?? null}
       values={{
         display_name: data?.display_name ?? "",
-        phone: data?.phone ?? "",
-        line_id: data?.line_id ?? "",
+        phone: data?.contact?.phone ?? "",
+        line_id: data?.contact?.line_id ?? "",
         province: data?.province ?? "",
       }}
     />

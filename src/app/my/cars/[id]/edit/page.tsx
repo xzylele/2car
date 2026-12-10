@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { BannedNotice } from "@/components/banned-notice";
 import { CarForm, type CarFormInitial } from "@/components/car-form";
 import { requireUser } from "@/lib/auth";
-import { getBrands } from "@/lib/cars";
+import { CONTACT_EMBED, flattenContact, getBrands } from "@/lib/cars";
 
 export const metadata: Metadata = { title: "แก้ไขประกาศ" };
 
@@ -40,7 +40,7 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
       .eq("seller_id", user.id)
       .maybeSingle(),
     // "*" includes banned_at once the moderation migration is applied.
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select(`*, ${CONTACT_EMBED}`).eq("id", user.id).maybeSingle(),
   ]);
 
   if (!carRes.data) notFound();
@@ -51,7 +51,7 @@ async function EditForm({ params }: { params: Promise<{ id: string }> }) {
       userId={user.id}
       brands={brands}
       initial={carRes.data as unknown as CarFormInitial}
-      profile={profileRes.data ?? { display_name: null, phone: null, line_id: null }}
+      profile={profileRes.data ? flattenContact<{ display_name: string | null; contact?: null }>(profileRes.data) : { display_name: null, phone: null, line_id: null }}
     />
   );
 }

@@ -4,7 +4,7 @@ import { BannedNotice } from "@/components/banned-notice";
 import { CarForm } from "@/components/car-form";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth";
-import { getBrands, isDemoMode } from "@/lib/cars";
+import { CONTACT_EMBED, flattenContact, getBrands, isDemoMode } from "@/lib/cars";
 
 export const metadata: Metadata = { title: "ลงขายรถ" };
 
@@ -54,7 +54,7 @@ async function SellForm() {
   const [brands, { data: profile }] = await Promise.all([
     getBrands(),
     // "*" includes banned_at once the moderation migration is applied.
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select(`*, ${CONTACT_EMBED}`).eq("id", user.id).maybeSingle(),
   ]);
 
   if (profile?.banned_at) return <BannedNotice reason={profile.banned_reason} />;
@@ -63,7 +63,7 @@ async function SellForm() {
     <CarForm
       userId={user.id}
       brands={brands}
-      profile={profile ?? { display_name: null, phone: null, line_id: null }}
+      profile={profile ? flattenContact<{ display_name: string | null; contact?: null }>(profile) : { display_name: null, phone: null, line_id: null }}
     />
   );
 }

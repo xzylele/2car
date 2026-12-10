@@ -21,8 +21,7 @@ const LIMIT = 100;
 type UserRow = {
   id: string;
   display_name: string | null;
-  phone: string | null;
-  line_id: string | null;
+  contact: { phone: string | null; line_id: string | null } | null;
   province: string | null;
   role: "user" | "dealer" | "admin";
   banned_at: string | null;
@@ -56,7 +55,7 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
   let query = supabase
     .from("profiles")
     .select(
-      "*, cars!cars_seller_id_fkey(count)",
+      "*, cars!cars_seller_id_fkey(count), contact:profile_contacts(phone, line_id)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -64,7 +63,16 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
   if (filter === "banned") query = query.not("banned_at", "is", null);
   if (filter === "verified") query = query.not("verified_at", "is", null);
   const safe = q.replace(/[,()*%\\]/g, " ").trim();
-  if (safe) query = query.or(`display_name.ilike.%${safe}%,phone.ilike.%${safe}%,line_id.ilike.%${safe}%`);
+  if (safe) {
+    // Phone and LINE live in profile_contacts (0020_security_hardening.sql): find those ids first.
+    const { data: hits } = await supabase
+      .from("profile_contacts")
+      .select("user_id")
+      .or(`phone.ilike.%${safe}%,line_id.ilike.%${safe}%`)
+      .limit(200);
+    const ids = (hits ?? []).map((h) => h.user_id as string);
+    query = query.or(ids.length ? `display_name.ilike.%${safe}%,id.in.(${ids.join(",")})` : `display_name.ilike.%${safe}%`);
+  }
 
   const { data, count, error } = await query;
   if (error) throw new Error(`Supabase ${error.code}: ${error.message}`);
@@ -130,7 +138,7 @@ async function UserList({ searchParams }: { searchParams: PageProps<"/admin/user
                   {u.banned_at && <Badge tone="danger">ถูกระงับ · {u.banned_reason}</Badge>}
                 </div>
                 <p className="mt-0.5 text-sm text-mu">
-                  {[u.province, u.phone, u.line_id && `LINE ${u.line_id}`].filter(Boolean).join(" · ") || "ไม่มีข้อมูลติดต่อ"}
+                  {[u.province, u.contact?.phone, u.contact?.line_id && `LINE ${u.contact.line_id}`].filter(Boolean).join(" · ") || "ไม่มีข้อมูลติดต่อ"}
                 </p>
                 <p className="text-xs text-mu">
                   สมัครเมื่อ {dateTime.format(new Date(u.created_at))} ·{" "}

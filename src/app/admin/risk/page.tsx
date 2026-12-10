@@ -24,11 +24,11 @@ type RiskCar = Omit<AdminCar, "brands" | "seller"> & {
   mileage: number;
   description: string | null;
   brands: { name: string; slug: string };
-  seller: { display_name: string | null; banned_at: string | null; created_at: string; phone: string | null } | null;
+  seller: { display_name: string | null; banned_at: string | null; created_at: string; contact: { phone: string | null } | null } | null;
 };
 
 const CAR_SELECT =
-  "id, model, sub_model, year, price, mileage, description, status, hidden_at, hidden_reason, created_at, seller_id, brands!inner(name, slug), car_images(storage_path, sort_order), seller:profiles!cars_seller_id_fkey(display_name, banned_at, created_at, phone)";
+  "id, model, sub_model, year, price, mileage, description, status, hidden_at, hidden_reason, created_at, seller_id, brands!inner(name, slug), car_images(storage_path, sort_order), seller:profiles!cars_seller_id_fkey(display_name, banned_at, created_at, contact:profile_contacts(phone))";
 
 /** strong: worth a look on its own (price, wording). Weak signals only add context to it. */
 type Flag = { label: string; tone: "danger" | "accent" | "muted"; strong: boolean };
@@ -74,7 +74,12 @@ async function Risk() {
       .gte("created_at", chatSince)
       .order("created_at", { ascending: false })
       .limit(3000),
-    supabase.from("profiles").select("id, display_name, phone, banned_at").not("phone", "is", null).limit(5000),
+    // Admins read every contact through RLS (0020_security_hardening.sql).
+    supabase
+      .from("profile_contacts")
+      .select("phone, profiles!inner(id, display_name, banned_at)")
+      .not("phone", "is", null)
+      .limit(5000),
   ]);
 
   if (carsRes.error) {
@@ -85,9 +90,9 @@ async function Risk() {
   // Accounts sharing one phone number.
   type PhoneOwner = { id: string; display_name: string | null; banned_at: string | null };
   const byPhone = new Map<string, PhoneOwner[]>();
-  for (const p of (phonesRes.data ?? []) as (PhoneOwner & { phone: string })[]) {
-    const key = phoneKey(p.phone);
-    if (key) byPhone.set(key, [...(byPhone.get(key) ?? []), p]);
+  for (const row of (phonesRes.data ?? []) as unknown as { phone: string; profiles: PhoneOwner }[]) {
+    const key = phoneKey(row.phone);
+    if (key) byPhone.set(key, [...(byPhone.get(key) ?? []), row.profiles]);
   }
   const sharedPhones = [...byPhone.entries()].filter(([, owners]) => owners.length > 1);
 
@@ -120,7 +125,7 @@ async function Risk() {
       if (accountAge < NEW_ACCOUNT_DAYS * DAY_MS && recent >= NEW_ACCOUNT_CARS) {
         flags.push({ label: `บัญชีใหม่ ลง ${recent} คันใน ${NEW_ACCOUNT_DAYS} วัน`, tone: "muted", strong: false });
       }
-      const owners = byPhone.get(phoneKey(c.seller?.phone ?? null) ?? "") ?? [];
+      const owners = byPhone.get(phoneKey(c.seller?.contact?.phone ?? null) ?? "") ?? [];
       if (owners.length > 1) {
         flags.push({ label: `เบอร์โทรซ้ำกับ ${owners.length - 1} บัญชีอื่น`, tone: "accent", strong: true });
       }

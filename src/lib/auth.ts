@@ -3,7 +3,12 @@ import { createClient } from "./supabase/server";
 
 // Only allow same-site relative redirects (blocks "//evil.com" and absolute URLs).
 export function safeNext(next: unknown, fallback = "/") {
-  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  // A path on this site only. Browsers read "\" as "/" and drop tabs and newlines, so
+  // "/\evil.com" or "/<tab>/evil.com" would leave the site: refuse those as well.
+  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//")) return fallback;
+  if (next.includes(String.fromCharCode(92))) return fallback; // backslash
+  if ([...next].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) return fallback;
+  return next;
 }
 
 export async function getUser() {
