@@ -218,6 +218,15 @@ export function StarIcon({ className = "size-5" }: IconProps) {
   );
 }
 
+export function GavelIcon({ className = "size-5" }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10" />
+      <path d="M16 16l6-6M8 8l6-6M9 7l8 8M21 11l-8-8" />
+    </svg>
+  );
+}
+
 export function HandIcon({ className = "size-5" }: IconProps) {
   return (
     <svg {...base} className={className}>

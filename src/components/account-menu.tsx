@@ -6,7 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
 import { type Account, notifStore, unreadStore } from "@/lib/ui-store";
 import { Avatar } from "./avatar";
-import { BellIcon, CalendarIcon, CarIcon, ChatIcon, HandIcon, HeartIcon, LogoutIcon, SearchIcon, ShieldIcon, StarIcon, UserIcon } from "./icons";
+import { BellIcon, CalendarIcon, CarIcon, ChatIcon, GavelIcon, HandIcon, HeartIcon, LogoutIcon, SearchIcon, ShieldIcon, StarIcon, UserIcon } from "./icons";
 
 type Icon = (p: { className?: string }) => React.ReactNode;
 
@@ -17,6 +17,7 @@ export const ACCOUNT_MENU: { href: string; label: string; icon: Icon; badge?: "c
   { href: "/messages", label: "ข้อความ", icon: ChatIcon, badge: "chats" },
   { href: "/my/appointments", label: "นัดหมาย", icon: CalendarIcon },
   { href: "/my/favorites", label: "รถที่ชอบ", icon: HeartIcon },
+  { href: "/my/bids", label: "ประมูลของฉัน", icon: GavelIcon },
   { href: "/my/searches", label: "การค้นหาที่บันทึก", icon: SearchIcon },
   { href: "/my/wanted", label: "ประกาศขอซื้อ", icon: HandIcon },
   { href: "/my/reviews", label: "รีวิว", icon: StarIcon },

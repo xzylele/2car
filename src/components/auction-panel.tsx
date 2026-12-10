@@ -164,7 +164,14 @@ export function AuctionPanel({
                 {error}
               </p>
             )}
-            {done && !error && <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">เสนอราคาแล้ว</p>}
+            {done && !error && (
+              <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-400">
+                เสนอราคาแล้ว ·{" "}
+                <Link href="/my/bids" className="font-semibold underline-offset-2 hover:underline">
+                  ดูประมูลของฉัน
+                </Link>
+              </p>
+            )}
             <p className="mt-2 text-xs text-mu">
               เสนอช่วง 5 นาทีสุดท้ายจะต่อเวลาอีก 5 นาที · ผู้ขายเลือกรับราคาเองและคุยต่อในแชท ราคาที่เสนอยังไม่ใช่สัญญาซื้อขาย
             </p>
