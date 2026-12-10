@@ -10,6 +10,7 @@ const TABS = [
   { href: "/admin/risk", label: "น่าสงสัย" },
   { href: "/admin/reviews", label: "รีวิว" },
   { href: "/admin/contact", label: "ข้อความติดต่อ" },
+  { href: "/admin/featured", label: "ประกาศเด่น" },
   { href: "/admin/cars", label: "ประกาศทั้งหมด" },
   { href: "/admin/users", label: "ผู้ใช้" },
 ];

@@ -27,6 +27,7 @@ import { BumpButton } from "./bump-button";
 import { RenewButton } from "./renew-button";
 import { DeleteCarButton } from "./delete-button";
 import { type PricePlan, PricePlanButton } from "./price-plan-button";
+import { FeaturedButton } from "./featured-button";
 import { type BuyerOption, SoldButton } from "./sold-button";
 
 export const metadata: Metadata = { title: "ประกาศของฉัน" };
@@ -81,7 +82,7 @@ export default function MyCarsPage() {
 async function MyCarList() {
   const { supabase, user } = await requireUser("/my/cars");
   const now = new Date();
-  const [carsRes, statsRes, favRes, chatRes, buyersRes, salesRes, plansRes] = await Promise.all([
+  const [carsRes, statsRes, favRes, chatRes, buyersRes, salesRes, plansRes, featReqRes] = await Promise.all([
     supabase
       .from("cars")
       // "*" also returns hidden_at, listed_at, bumped_at... once their migrations are applied.
@@ -113,6 +114,8 @@ async function MyCarList() {
     supabase.from("sales").select("conversation_id, car_id, reviews(id)").eq("seller_id", user.id),
     // Automatic price drops (0016_seller_tools.sql; empty before that). RLS: my cars only.
     supabase.from("price_plans").select("car_id, step, every_days, floor_price, next_at, drops"),
+    // Featured requests waiting for an admin (0023_featured_requests.sql; error before that).
+    supabase.from("featured_requests").select("id, car_id, days").eq("seller_id", user.id).eq("status", "pending"),
   ]);
   if (carsRes.error) throw new Error(carsRes.error.message);
 
@@ -176,6 +179,11 @@ async function MyCarList() {
     ((plansRes.data ?? []) as (PricePlan & { car_id: string })[]).map(({ car_id, ...p }) => [car_id, p]),
   );
 
+  const featuredReady = !featReqRes.error;
+  const featuredRequests = new Map(
+    ((featReqRes.data ?? []) as { id: string; car_id: string; days: number }[]).map((r) => [r.car_id, r]),
+  );
+
   const expiries = cars.map((c) => expiryOf(c, now));
   const expiredCount = expiries.filter((e) => e?.expired).length;
   const expiringCount = expiries.filter((e) => e && !e.expired && e.renewable).length;
@@ -220,6 +228,7 @@ async function MyCarList() {
             stats={stats.get(car.id)}
             now={now}
             plan={plansReady ? (plans.get(car.id) ?? null) : undefined}
+            featuredRequest={featuredReady ? (featuredRequests.get(car.id) ?? null) : undefined}
             sold={salesReady ? { buyers: buyers.get(car.id) ?? [], ...(sales.get(car.id) ?? { soldTo: null, reviewed: false }) } : null}
           />
         ))}
@@ -401,6 +410,7 @@ function CarRow({
   stats,
   now,
   plan,
+  featuredRequest,
   sold,
 }: {
   car: MyCar;
@@ -408,6 +418,8 @@ function CarRow({
   now: Date;
   /** undefined: price plans are not set up yet (before 0016). */
   plan: PricePlan | null | undefined;
+  /** undefined: featured requests are not set up yet (before 0023). */
+  featuredRequest: { id: string; days: number } | null | undefined;
   sold: SoldInfo | null;
 }) {
   const cover = sortedImages(car)[0];
@@ -415,6 +427,7 @@ function CarRow({
   const expiry = expiryOf(car, now);
   const live = (car.status === "active" || car.status === "reserved") && !car.hidden_at && !expiry?.expired;
   const tips = listingTips(car, stats, now);
+  const featuredUntil = car.featured_until ? new Date(car.featured_until) : null;
 
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-ln bg-card p-4 sm:flex-row">
@@ -485,6 +498,16 @@ function CarRow({
 
         <div className="mt-3 flex flex-wrap items-center gap-1">
           {live && stats && <BumpButton carId={car.id} waitLabel={waitLabel(car, now)} />}
+          {featuredRequest !== undefined && (
+            <FeaturedButton
+              carId={car.id}
+              title={title}
+              live={live}
+              featuredLabel={featuredUntil && featuredUntil > now ? dayMonth.format(featuredUntil) : null}
+              canExtend={!!featuredUntil && featuredUntil.getTime() - now.getTime() <= 3 * DAY_MS}
+              pending={featuredRequest}
+            />
+          )}
           {plan !== undefined && (live || plan) && (
             <PricePlanButton
               carId={car.id}

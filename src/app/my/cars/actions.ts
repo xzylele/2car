@@ -127,3 +127,33 @@ export async function cancelPricePlan(carId: string): Promise<PlanResult> {
   refresh();
   return { ok: true };
 }
+
+export type FeaturedResult = { ok: true } | { ok: false; error: string };
+
+/** Asks an admin to feature a listing for 7 / 14 / 30 days (request_featured in 0023_featured_requests.sql). */
+export async function requestFeatured(carId: string, days: number, note: string): Promise<FeaturedResult> {
+  const { supabase } = await requireUser("/my/cars");
+  const { error } = await supabase.rpc("request_featured", { p_car: carId, p_days: days, p_note: note.slice(0, 300) });
+  if (error) {
+    const m = error.message;
+    return {
+      ok: false,
+      error: m.includes("pending")
+        ? "มีคำขอที่รออนุมัติอยู่แล้ว"
+        : m.includes("already_featured")
+          ? "ประกาศนี้ยังเป็นประกาศเด่นอยู่ ขอต่อเวลาได้เมื่อเหลือไม่เกิน 3 วัน"
+          : m.includes("not_allowed")
+            ? "ขอได้เฉพาะประกาศที่เปิดขายอยู่และยังไม่หมดอายุ"
+            : "ส่งคำขอไม่สำเร็จ ลองใหม่อีกครั้ง",
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function cancelFeaturedRequest(requestId: string) {
+  const { supabase } = await requireUser("/my/cars");
+  const { error } = await supabase.rpc("cancel_featured_request", { p_request: requestId });
+  if (error) throw new Error(error.message);
+  refresh();
+}

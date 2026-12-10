@@ -193,3 +193,24 @@ export async function setContactMessageDone(messageId: string, done: boolean) {
   if (error) throw new Error(error.message);
   refresh();
 }
+
+// Featured requests from sellers (0023_featured_requests.sql).
+export async function approveFeaturedRequest(requestId: string) {
+  if (!isId(requestId)) return;
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("decide_featured_request", { p_request: requestId, p_approve: true });
+  if (error && !error.message.includes("already_decided")) throw new Error(error.message);
+  refresh();
+}
+
+export async function rejectFeaturedRequest(requestId: string, form?: FormData) {
+  if (!isId(requestId)) return;
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.rpc("decide_featured_request", {
+    p_request: requestId,
+    p_approve: false,
+    p_reason: reasonFrom(form, "ไม่ผ่านเกณฑ์ประกาศเด่น"),
+  });
+  if (error && !error.message.includes("already_decided")) throw new Error(error.message);
+  refresh();
+}
