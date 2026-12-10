@@ -1,3 +1,4 @@
+import { Notice } from "@/components/notice";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -199,18 +200,16 @@ async function MyCarList() {
       )}
 
       {(expiredCount > 0 || expiringCount > 0) && (
-        <p
-          role="status"
-          className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+        <Notice
+          tone="warning"
+          icon="clock"
+          className="mt-6"
+          title={expiredCount > 0 ? `ประกาศหมดอายุ ${formatNumber(expiredCount)} คัน` : undefined}
         >
-          {expiredCount > 0 && (
-            <>
-              <b>ประกาศหมดอายุ {formatNumber(expiredCount)} คัน</b> ผู้ซื้อจะค้นหาไม่เจอจนกว่าคุณจะต่ออายุ{" "}
-            </>
-          )}
+          {expiredCount > 0 && <>ผู้ซื้อจะค้นหาไม่เจอจนกว่าคุณจะต่ออายุ </>}
           {expiringCount > 0 && <>มี {formatNumber(expiringCount)} คันที่จะหมดอายุภายใน 7 วัน </>}
           กด &ldquo;ต่ออายุ&rdquo; ที่ประกาศด้านล่างได้เลย
-        </p>
+        </Notice>
       )}
 
       <ul className="mt-6 space-y-3">

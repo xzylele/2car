@@ -1,5 +1,6 @@
 "use client";
 
+import { DIALOG_CLASS } from "@/components/dialog";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { DELETE_CONFIRM_TEXT } from "@/lib/account";
@@ -55,7 +56,7 @@ export function PrivacySection({ email, isAdmin }: { email: string; isAdmin: boo
 
       <dialog
         ref={dialog}
-        className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-3xl border border-ln bg-card p-0 text-tx shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        className={DIALOG_CLASS}
       >
         <form
           className="p-6"

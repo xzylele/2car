@@ -170,6 +170,18 @@ input[type="range"] {
 @keyframes sheet-up {
   from { transform: translateY(100%); }
 }
+/* Popups (components/dialog.tsx): pop in on desktop, slide up as a sheet on phones. */
+dialog.modal[open] {
+  animation: modal-in 0.2s ease-out both;
+}
+@media (max-width: 39.99rem) {
+  dialog.modal[open] {
+    animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
 @keyframes sheet-left {
   from { transform: translateX(100%); }
 }
@@ -199,7 +211,7 @@ input[type="range"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fade-up, .float-a, .float-b, .marquee, .toast-in, .sheet-fade, .sheet-up,
+  .fade-up, .float-a, .float-b, .marquee, .toast-in, .sheet-fade, .sheet-up, dialog.modal[open],
   .scene-car, .scene-road, .scene-wheel, .scene-smoke {
     animation: none;
   }

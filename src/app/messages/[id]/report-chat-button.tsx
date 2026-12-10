@@ -1,5 +1,6 @@
 "use client";
 
+import { btnPrimary, DIALOG_CLASS, ToneIcon } from "@/components/dialog";
 import { useRef, useState, useTransition } from "react";
 import { CHAT_REPORT_REASONS, type ChatReportReason, chatReportReasonLabel } from "@/lib/chat";
 import { type ChatReportResult, reportChat } from "../actions";
@@ -46,24 +47,24 @@ export function ReportChatButton({ conversationId, otherName }: { conversationId
       <dialog
         ref={dialog}
         aria-labelledby="report-chat-title"
-        className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-3xl border border-ln bg-card p-0 text-left text-tx shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-sm"
+        className={DIALOG_CLASS}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
       >
         {result?.ok ? (
           <div className="p-6 text-center">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/15 text-2xl text-emerald-600">
-              ✓
+            <div className="flex justify-center">
+              <ToneIcon tone="success" icon="check" />
             </div>
-            <h2 className="mt-4 text-lg font-semibold">ส่งรายงานแล้ว</h2>
+            <h2 className="mt-4 font-display text-xl font-semibold">ส่งรายงานแล้ว</h2>
             <p className="mt-1 text-sm text-mu">
               ทีมงานจะอ่านแชทนี้และตรวจสอบโดยเร็ว ถ้าไม่อยากคุยต่อ กด &ldquo;บล็อก&rdquo; ได้เลย
             </p>
             <button
               type="button"
               onClick={() => dialog.current?.close()}
-              className="btn mt-5 rounded-full bg-ac px-6 py-2.5 font-semibold text-on"
+              className={`${btnPrimary} mt-6 w-full`}
             >
               ปิด
             </button>

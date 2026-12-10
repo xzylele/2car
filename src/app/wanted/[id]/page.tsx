@@ -1,3 +1,4 @@
+import { Notice } from "@/components/notice";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -68,9 +69,9 @@ async function WantedAdView({
     <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-6">
         {sp.saved && isOwner && (
-          <div role="status" className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
-            บันทึกประกาศขอซื้อแล้ว ผู้ขายที่มีรถตรงจะเสนอรถมาทางแชท และคุณจะได้แจ้งเตือนถ้าเปิดการแจ้งเตือนไว้
-          </div>
+          <Notice tone="success" icon="check" title="บันทึกประกาศขอซื้อแล้ว">
+            ผู้ขายที่มีรถตรงจะเสนอรถมาทางแชท และคุณจะได้แจ้งเตือนถ้าเปิดการแจ้งเตือนไว้
+          </Notice>
         )}
 
         <section className="rounded-3xl border border-ln bg-card p-5 sm:p-6">

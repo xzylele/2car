@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { ConfirmButton } from "@/components/dialog";
 import type { WantedStatus } from "@/lib/wanted";
 import { deleteWanted, setWantedStatus } from "./actions";
 
@@ -39,16 +40,16 @@ export function OwnerActions({ id, status, live }: { id: string; status: WantedS
             {status === "open" ? "ต่ออายุ 30 วัน" : "เปิดประกาศอีกครั้ง"}
           </button>
         )}
-        <button
-          type="button"
+        <ConfirmButton
+          title="ลบประกาศขอซื้อนี้?"
+          body="ข้อเสนอที่ได้รับจะหายไปด้วย แต่แชทกับผู้ขายยังอยู่"
+          confirmLabel="ลบ"
+          onConfirm={() => start(() => deleteWanted(id))}
           disabled={pending}
-          onClick={() => {
-            if (confirm("ลบประกาศขอซื้อนี้? ข้อเสนอที่ได้รับจะหายไปด้วย (แชทยังอยู่)")) start(() => deleteWanted(id));
-          }}
           className="btn rounded-full px-4 py-2 text-sm font-semibold text-mu hover:text-red-600 disabled:opacity-60"
         >
           ลบ
-        </button>
+        </ConfirmButton>
       </div>
       {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
     </div>

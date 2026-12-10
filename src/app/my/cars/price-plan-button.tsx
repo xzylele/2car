@@ -1,5 +1,6 @@
 "use client";
 
+import { DIALOG_CLASS } from "@/components/dialog";
 import { useRef, useState, useTransition } from "react";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { cancelPricePlan, savePricePlan } from "./actions";
@@ -101,7 +102,7 @@ export function PricePlanButton({
 
       <dialog
         ref={ref}
-        className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-3xl border border-ln bg-card p-0 text-tx shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        className={DIALOG_CLASS}
         onClose={() => setError(null)}
       >
         <div className="p-5">

@@ -166,10 +166,10 @@ export function UnreadWatcher({ account, initialUnread }: { account: Account; in
     <>
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:bottom-6 md:justify-end">
         {toast && (
-          <div className="toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-ln bg-card p-3 shadow-2xl">
-            <span aria-hidden className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-ac text-on">
-              <svg viewBox="0 0 20 20" className="size-4" fill="currentColor">
-                <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-3.6 2.7A.9.9 0 0 1 4 16v-2.1A2.5 2.5 0 0 1 3 11.5v-6Z" />
+          <div className="toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-[18px] border border-ln bg-card p-3 shadow-[0_18px_40px_-20px_rgb(0_0_0/0.6)]">
+            <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ac text-on">
+              <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+                <path d="M4 5h16v11H9l-5 4V5Z" />
               </svg>
             </span>
             <Link
@@ -184,9 +184,11 @@ export function UnreadWatcher({ account, initialUnread }: { account: Account; in
               type="button"
               onClick={() => setToast(null)}
               aria-label="ปิด"
-              className="-m-1 rounded-full p-1 text-mu hover:bg-sf hover:text-tx"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sf text-mu hover:bg-ln hover:text-tx"
             >
-              ✕
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
             </button>
           </div>
         )}

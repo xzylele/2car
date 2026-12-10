@@ -1,5 +1,6 @@
 "use client";
 
+import { DIALOG_CLASS } from "@/components/dialog";
 import { useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { markCarSold } from "./actions";
@@ -79,7 +80,7 @@ export function SoldButton({
 
       <dialog
         ref={ref}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-3xl border border-ln bg-card p-0 text-tx shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+        className={DIALOG_CLASS}
         onClose={() => setError(null)}
       >
         <div className="p-5">
