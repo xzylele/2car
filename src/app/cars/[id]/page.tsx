@@ -192,7 +192,9 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
         )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:grid-rows-[auto_1fr]">
+      {/* grid-cols-1 = minmax(0,1fr): without it the implicit column grows to the
+          seller name's nowrap (truncate) width and the page scrolls sideways on phones. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:grid-rows-[auto_1fr]">
       <div className="lg:col-start-1">
         <CarGallery urls={images} alt={title} />
       </div>
