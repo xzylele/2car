@@ -1,6 +1,8 @@
 "use server";
 
 import { createClient as createPublicClient } from "@supabase/supabase-js";
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { isSupabaseConfigured, supabaseAnonKey, supabaseUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { REPORT_REASONS, type ReportReason } from "@/lib/reports";
@@ -38,4 +40,53 @@ export async function trackContact(carId: string, kind: "phone" | "line") {
   } catch {
     // Stats are best-effort.
   }
+}
+
+// ---------------------------------------------------------------------------
+// Auctions (0025_auctions.sql)
+// ---------------------------------------------------------------------------
+export type BidResult = { ok: true } | { ok: false; error: string };
+
+const isId = (v: string) => /^[0-9a-f-]{36}$/i.test(v);
+
+export async function placeBid(auctionId: string, amount: number): Promise<BidResult> {
+  if (!isId(auctionId) || !Number.isFinite(amount)) return { ok: false, error: "ราคาไม่ถูกต้อง" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("place_bid", { p_auction: auctionId, p_amount: Math.round(amount) });
+  if (error) {
+    const m = error.message;
+    return {
+      ok: false,
+      error: m.includes("login")
+        ? "กรุณาเข้าสู่ระบบก่อนเสนอราคา"
+        : m.includes("own")
+          ? "เสนอราคารถของตัวเองไม่ได้"
+          : m.includes("too_low")
+            ? "มีคนเสนอสูงกว่านี้แล้ว ลองเสนอใหม่"
+            : m.includes("closed")
+              ? "ประมูลนี้ปิดแล้ว"
+              : m.includes("rate_limited")
+                ? "เสนอราคาบ่อยเกินไป ลองใหม่ภายหลัง"
+                : "เสนอราคาไม่สำเร็จ ลองใหม่อีกครั้ง",
+    };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function acceptTopBid(auctionId: string): Promise<BidResult> {
+  if (!isId(auctionId)) return { ok: false, error: "ไม่พบประมูลนี้" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("accept_top_bid", { p_auction: auctionId });
+  if (error) return { ok: false, error: error.message.includes("no_bids") ? "ยังไม่มีคนเสนอราคา" : "รับราคาไม่สำเร็จ" };
+  redirect(`/messages/${data as string}`);
+}
+
+export async function cancelAuction(auctionId: string): Promise<BidResult> {
+  if (!isId(auctionId)) return { ok: false, error: "ไม่พบประมูลนี้" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_auction", { p_auction: auctionId });
+  if (error) return { ok: false, error: "ยกเลิกได้เฉพาะตอนที่ยังไม่มีคนเสนอราคา" };
+  refresh();
+  return { ok: true };
 }

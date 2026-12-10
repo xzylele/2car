@@ -26,6 +26,9 @@ export default function Home() {
       <Suspense fallback={null}>
         <FeaturedCars />
       </Suspense>
+      <Suspense fallback={null}>
+        <AuctionCars />
+      </Suspense>
 
       <section className="mx-auto max-w-6xl px-4 pt-14">
         <div className="mb-5 flex items-end justify-between gap-4">
@@ -174,6 +177,28 @@ async function HomeSearch() {
 async function LatestCars() {
   const { cars } = await listCars({ sort: "latest", plainLatest: true }, 8);
   return <CarGrid cars={cars} emptyHome />;
+}
+
+/** "กำลังประมูล": running quick-sale auctions, closing soonest first; nothing when there are none. */
+async function AuctionCars() {
+  const { cars, total } = await listCars({ auction: true }, 4);
+  if (cars.length === 0) return null;
+  return (
+    <section className="mx-auto max-w-6xl px-4 pt-14">
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-violet-600 dark:text-violet-400">ใกล้ปิดก่อน</p>
+          <h2 className="text-2xl font-bold text-tx sm:text-3xl">กำลังประมูล</h2>
+        </div>
+        {total > cars.length && (
+          <Link href="/cars?auction=1" className="btn shrink-0 rounded-full border-[1.5px] border-ln px-4 py-2 text-sm font-semibold text-tx hover:border-ac">
+            ดูทั้งหมด →
+          </Link>
+        )}
+      </div>
+      <CarGrid cars={cars} />
+    </section>
+  );
 }
 
 /** "รถแนะนำ": listings an admin featured (0022_featured.sql); nothing at all when there are none. */

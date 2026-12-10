@@ -157,3 +157,28 @@ export async function cancelFeaturedRequest(requestId: string) {
   if (error) throw new Error(error.message);
   refresh();
 }
+
+/** Opens a quick-sale auction (start_auction in 0025_auctions.sql). */
+export async function startAuction(carId: string, hours: number, startPrice: number): Promise<FeaturedResult> {
+  const { supabase } = await requireUser("/my/cars");
+  const { error } = await supabase.rpc("start_auction", {
+    p_car: carId,
+    p_hours: hours,
+    p_start_price: Math.round(startPrice),
+  });
+  if (error) {
+    const m = error.message;
+    return {
+      ok: false,
+      error: m.includes("open")
+        ? "รถคันนี้กำลังประมูลอยู่แล้ว"
+        : m.includes("invalid")
+          ? "ราคาเริ่มต้นต้องอย่างน้อย ฿1,000"
+          : m.includes("not_allowed")
+            ? "เปิดประมูลได้เฉพาะประกาศที่ขายอยู่และยังไม่หมดอายุ"
+            : "เปิดประมูลไม่สำเร็จ ลองใหม่อีกครั้ง",
+    };
+  }
+  refresh();
+  return { ok: true };
+}

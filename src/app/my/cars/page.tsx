@@ -27,6 +27,7 @@ import { BumpButton } from "./bump-button";
 import { RenewButton } from "./renew-button";
 import { DeleteCarButton } from "./delete-button";
 import { type PricePlan, PricePlanButton } from "./price-plan-button";
+import { AuctionButton, type MyAuction } from "./auction-button";
 import { FeaturedButton } from "./featured-button";
 import { type BuyerOption, SoldButton } from "./sold-button";
 
@@ -48,6 +49,7 @@ const requestTime = () => Date.now();
 const RENEW_WINDOW_DAYS = 7;
 const shortDate = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" });
 const dayMonth = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+const hourMinute = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
 
 /** Expiry of a listing that is on sale: null for drafts, sold or hidden cars, or before 0014 ran. */
 function expiryOf(car: MyCar, now: Date) {
@@ -82,7 +84,7 @@ export default function MyCarsPage() {
 async function MyCarList() {
   const { supabase, user } = await requireUser("/my/cars");
   const now = new Date();
-  const [carsRes, statsRes, favRes, chatRes, buyersRes, salesRes, plansRes, featReqRes] = await Promise.all([
+  const [carsRes, statsRes, favRes, chatRes, buyersRes, salesRes, plansRes, featReqRes, auctionsRes] = await Promise.all([
     supabase
       .from("cars")
       // "*" also returns hidden_at, listed_at, bumped_at... once their migrations are applied.
@@ -116,6 +118,13 @@ async function MyCarList() {
     supabase.from("price_plans").select("car_id, step, every_days, floor_price, next_at, drops"),
     // Featured requests waiting for an admin (0023_featured_requests.sql; error before that).
     supabase.from("featured_requests").select("id, car_id, days").eq("seller_id", user.id).eq("status", "pending"),
+    // Running auctions, and ended ones with bids still to accept (0025_auctions.sql; error before that).
+    supabase
+      .from("auctions")
+      .select("id, car_id, status, current_price, bid_count, ends_at")
+      .eq("seller_id", user.id)
+      .in("status", ["open", "ended"])
+      .order("created_at", { ascending: false }),
   ]);
   if (carsRes.error) throw new Error(carsRes.error.message);
 
@@ -179,6 +188,22 @@ async function MyCarList() {
     ((plansRes.data ?? []) as (PricePlan & { car_id: string })[]).map(({ car_id, ...p }) => [car_id, p]),
   );
 
+  const auctionsReady = !auctionsRes.error;
+  const auctions = new Map<string, MyAuction>();
+  for (const a of (auctionsRes.data ?? []) as {
+    id: string;
+    car_id: string;
+    status: "open" | "ended";
+    current_price: number | null;
+    bid_count: number;
+    ends_at: string;
+  }[]) {
+    const ends = new Date(a.ends_at);
+    // An ended auction is worth showing only with a bid, for 3 days.
+    if (a.status === "ended" && (a.bid_count === 0 || ends.getTime() < now.getTime() - 3 * DAY_MS)) continue;
+    if (!auctions.has(a.car_id)) auctions.set(a.car_id, { ...a, endsLabel: `${dayMonth.format(ends)} ${hourMinute.format(ends)}` });
+  }
+
   const featuredReady = !featReqRes.error;
   const featuredRequests = new Map(
     ((featReqRes.data ?? []) as { id: string; car_id: string; days: number }[]).map((r) => [r.car_id, r]),
@@ -229,6 +254,7 @@ async function MyCarList() {
             now={now}
             plan={plansReady ? (plans.get(car.id) ?? null) : undefined}
             featuredRequest={featuredReady ? (featuredRequests.get(car.id) ?? null) : undefined}
+            auction={auctionsReady ? (auctions.get(car.id) ?? null) : undefined}
             sold={salesReady ? { buyers: buyers.get(car.id) ?? [], ...(sales.get(car.id) ?? { soldTo: null, reviewed: false }) } : null}
           />
         ))}
@@ -411,6 +437,7 @@ function CarRow({
   now,
   plan,
   featuredRequest,
+  auction,
   sold,
 }: {
   car: MyCar;
@@ -420,6 +447,8 @@ function CarRow({
   plan: PricePlan | null | undefined;
   /** undefined: featured requests are not set up yet (before 0023). */
   featuredRequest: { id: string; days: number } | null | undefined;
+  /** undefined: auctions are not set up yet (before 0025). */
+  auction: MyAuction | null | undefined;
   sold: SoldInfo | null;
 }) {
   const cover = sortedImages(car)[0];
@@ -506,6 +535,15 @@ function CarRow({
               featuredLabel={featuredUntil && featuredUntil > now ? dayMonth.format(featuredUntil) : null}
               canExtend={!!featuredUntil && featuredUntil.getTime() - now.getTime() <= 3 * DAY_MS}
               pending={featuredRequest}
+            />
+          )}
+          {auction !== undefined && (
+            <AuctionButton
+              carId={car.id}
+              title={title}
+              price={car.price}
+              canStart={live && car.status === "active"}
+              auction={auction}
             />
           )}
           {plan !== undefined && (live || plan) && (

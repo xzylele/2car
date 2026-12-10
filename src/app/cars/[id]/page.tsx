@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AuctionSection } from "@/components/auction";
 import { Avatar } from "@/components/avatar";
 import { CarGallery } from "@/components/car-gallery";
 import { CarGrid } from "@/components/car-card";
@@ -223,6 +224,12 @@ async function CarDetail({ params }: { params: Promise<{ id: string }> }) {
             </p>
           )}
           <p className="mt-1 text-xs text-mu">เข้าชม {formatNumber(car.view_count)} ครั้ง</p>
+
+          {!isDemoMode && (
+            <Suspense fallback={null}>
+              <AuctionSection carId={car.id} sellerId={car.seller_id} />
+            </Suspense>
+          )}
 
           <div className="mt-4 border-t border-ln pt-4">
             <p className="text-sm text-mu">ผู้ขาย</p>

@@ -51,6 +51,8 @@ export type Car = {
   /** Featured by an admin until featured_until; computed by the database (0022_featured.sql). */
   featured?: boolean;
   featured_until?: string | null;
+  /** End of the running quick-sale auction; computed by the database (0025_auctions.sql). */
+  auction_ends_at?: string | null;
   trust?: { verified_at: string | null } | null;
   /** Seller's condition checklist (0017_car_condition.sql); see src/lib/condition.ts. */
   condition?: Condition | null;
@@ -131,7 +133,7 @@ function publicClient() {
 // trust: just the "recommended seller" flag for cards (0007_seller_trust.sql).
 // expired: computed field from 0014_listing_expiry.sql.
 export const CAR_LIST_SELECT =
-  "*, expired, featured, brands!inner(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey!inner(verified_at)";
+  "*, expired, featured, auction_ends_at, brands!inner(name, slug), car_images(storage_path, sort_order), trust:profiles!cars_seller_id_fkey!inner(verified_at)";
 
 export const PAGE_SIZE = 24;
 
@@ -170,6 +172,8 @@ export type CarFilters = {
   createdAfter?: string;
   /** Only featured listings (home page "รถแนะนำ"). */
   featuredOnly?: boolean;
+  /** Only cars in a running auction ("auction=1"). */
+  auction?: boolean;
   /** Newest first without lifting featured listings (home "รถลงใหม่ล่าสุด" has its own featured row). */
   plainLatest?: boolean;
 };
@@ -213,6 +217,7 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
   if (filters.sellerId) query = query.eq("seller_id", filters.sellerId);
   if (filters.createdAfter) query = query.gt("created_at", filters.createdAfter);
   if (filters.featuredOnly) query = query.is("featured", true);
+  if (filters.auction) query = query.not("auction_ends_at", "is", null);
 
   switch (filters.sort) {
     case "price_asc":
@@ -228,6 +233,8 @@ export async function listCars(filters: CarFilters = {}, limit = PAGE_SIZE) {
       query = query.order("year", { ascending: false });
       break;
     default:
+      // Auctions: closing soonest first.
+      if (filters.auction) query = query.order("auction_ends_at", { ascending: true });
       // Featured listings first (0022_featured.sql), then newest:
       // listed_at = created_at, or the last time the seller bumped the listing (0006_seller_stats.sql).
       if (!filters.plainLatest) query = query.order("featured", { ascending: false });
@@ -476,6 +483,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     province: str("province"),
     verified: str("verified") === "1" ? true : undefined,
     clean: str("clean") === "1" ? true : undefined,
+    auction: str("auction") === "1" ? true : undefined,
     near: ((n) => (n === "me" || (PROVINCES as readonly string[]).includes(n ?? "") ? n : undefined))(str("near")),
     within: ((n) => (WITHIN_KM as readonly number[]).includes(n ?? 0) ? n : undefined)(num("within")),
     sort: oneOf("sort", ["latest", "price_asc", "price_desc", "mileage_asc", "year_desc", "near"] as const),

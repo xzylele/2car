@@ -59,7 +59,7 @@ function hrefWithout(filters: CarFilters, ...omit: (keyof CarFilters)[]) {
   const p = new URLSearchParams();
   const keys: (keyof CarFilters)[] = [
     "brand", "q", "minPrice", "maxPrice", "minYear", "maxYear", "body", "transmission", "fuel",
-    "province", "near", "within", "verified", "clean", "sort",
+    "province", "near", "within", "verified", "clean", "auction", "sort",
   ];
   for (const k of keys) {
     if (omit.includes(k)) continue;
@@ -101,6 +101,7 @@ function activeChips(filters: CarFilters, brands: Brand[]) {
   if (filters.province) add(filters.province, "province");
   if (filters.verified) add("ผู้ขายแนะนำ", "verified");
   if (filters.clean) add("ไม่ชน ไม่จมน้ำ", "clean");
+  if (filters.auction) add("กำลังประมูล", "auction");
   return chips;
 }
 
@@ -424,6 +425,17 @@ function SidebarFilters({ brands, filters, nearMissing }: { brands: Brand[]; fil
           icon={
             <svg className="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" />
+            </svg>
+          }
+        />
+        <Switch
+          name="auction"
+          checked={filters.auction}
+          label="กำลังประมูล"
+          hint="เสนอราคาแข่งได้ ใกล้ปิดขึ้นก่อน"
+          icon={
+            <svg className="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10M16 16l6-6M8 8l6-6M9 7l8 8M21 11l-8-8" />
             </svg>
           }
         />

@@ -62,6 +62,14 @@ export function CarCard({ car }: { car: Car }) {
                 ประกาศเด่น
               </span>
             )}
+            {car.auction_ends_at && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow-sm">
+                <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="m14 13-7.5 7.5a2.1 2.1 0 0 1-3-3L11 10M16 16l6-6M8 8l6-6M9 7l8 8M21 11l-8-8" />
+                </svg>
+                กำลังประมูล
+              </span>
+            )}
             {car.market === "good" && (
               <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
                 ราคาดีกว่าตลาด
