@@ -4,19 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { signOut } from "@/app/auth/actions";
-import { type Account, unreadStore } from "@/lib/ui-store";
+import { type Account, notifStore, unreadStore } from "@/lib/ui-store";
 import { Avatar } from "./avatar";
-import { BellIcon, CalendarIcon, CarIcon, ChatIcon, HandIcon, HeartIcon, LogoutIcon, ShieldIcon, StarIcon, UserIcon } from "./icons";
+import { BellIcon, CalendarIcon, CarIcon, ChatIcon, HandIcon, HeartIcon, LogoutIcon, SearchIcon, ShieldIcon, StarIcon, UserIcon } from "./icons";
 
 type Icon = (p: { className?: string }) => React.ReactNode;
 
 /** Account pages, shared by the desktop dropdown and the phone menu sheet. */
-export const ACCOUNT_MENU: { href: string; label: string; icon: Icon; unread?: boolean }[] = [
+export const ACCOUNT_MENU: { href: string; label: string; icon: Icon; badge?: "chats" | "notifications" }[] = [
   { href: "/my/cars", label: "ประกาศของฉัน", icon: CarIcon },
-  { href: "/messages", label: "ข้อความ", icon: ChatIcon, unread: true },
+  { href: "/notifications", label: "การแจ้งเตือน", icon: BellIcon, badge: "notifications" },
+  { href: "/messages", label: "ข้อความ", icon: ChatIcon, badge: "chats" },
   { href: "/my/appointments", label: "นัดหมาย", icon: CalendarIcon },
   { href: "/my/favorites", label: "รถที่ชอบ", icon: HeartIcon },
-  { href: "/my/searches", label: "การค้นหาที่บันทึก", icon: BellIcon },
+  { href: "/my/searches", label: "การค้นหาที่บันทึก", icon: SearchIcon },
   { href: "/my/wanted", label: "ประกาศขอซื้อ", icon: HandIcon },
   { href: "/my/reviews", label: "รีวิว", icon: StarIcon },
   { href: "/my/profile", label: "โปรไฟล์", icon: UserIcon },
@@ -35,7 +36,7 @@ export function AccountMenu({ account }: { account: Account }) {
 function AccountMenuInner({ account }: { account: Account }) {
   // Remember which page the menu was opened on: navigating away closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
-  const unread = unreadStore.use();
+  const counts = { chats: unreadStore.use(), notifications: notifStore.use() };
   const pathname = usePathname();
   const rootRef = useRef<HTMLDivElement>(null);
   const items = account.isAdmin ? [...ACCOUNT_MENU, ADMIN_ITEM] : ACCOUNT_MENU;
@@ -104,7 +105,7 @@ function AccountMenuInner({ account }: { account: Account }) {
             {items
               .filter((i) => i.href !== "/my/profile")
               .map(({ href, label, icon: Icon, ...rest }) => {
-                const badge = "unread" in rest && rest.unread ? unread : 0;
+                const badge = "badge" in rest && rest.badge ? counts[rest.badge as keyof typeof counts] : 0;
                 const active = pathname === href || pathname.startsWith(`${href}/`);
                 return (
                   <li key={href}>

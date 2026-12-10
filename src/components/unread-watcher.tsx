@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Message } from "@/lib/chat";
 import { PUSH_FLAG, previewText } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/client";
-import { type Account, accountStore, unreadStore } from "@/lib/ui-store";
-import { ChatIcon } from "./icons";
+import { type Account, accountStore, notifStore, unreadStore } from "@/lib/ui-store";
+import { BellIcon, ChatIcon } from "./icons";
 
 type Toast = { href: string; title: string; text: string };
 
@@ -43,16 +43,57 @@ export function MessagesLink({ initialUnread, className }: { initialUnread: numb
   );
 }
 
+/** Bell for the header: the notification center, with the live unread count. */
+export function NotificationsLink({ initialUnread, className }: { initialUnread: number; className: string }) {
+  const live = notifStore.use();
+  const unread = accountStore.use() ? live : initialUnread;
+  return (
+    <Link
+      href="/notifications"
+      className={`${className} relative`}
+      title="การแจ้งเตือน"
+      aria-label={unread ? `การแจ้งเตือน (ยังไม่อ่าน ${unread})` : "การแจ้งเตือน"}
+    >
+      <BellIcon className="size-5" />
+      {unread > 0 && (
+        <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-ac px-1 text-[11px] font-bold leading-5 text-on ring-2 ring-bg">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 /**
  * Keeps the unread count live for the whole page (header link, tab bar badge) and alerts about
  * new messages while the site is open: "(n)" in the tab title, a toast, and a system
  * notification when the tab is in the background.
  */
-export function UnreadWatcher({ account, initialUnread }: { account: Account; initialUnread: number }) {
+export function UnreadWatcher({
+  account,
+  initialUnread,
+  initialNotifications,
+}: {
+  account: Account;
+  initialUnread: number;
+  initialNotifications: number;
+}) {
   const me = account.id;
-  const unread = unreadStore.use();
+  const chats = unreadStore.use();
+  const notes = notifStore.use();
+  const unread = chats + notes;
   const setUnread = unreadStore.set;
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [toast, showToast] = useState<Toast | null>(null);
+  // A new car alert can arrive twice (notification row and Web Push): show it once.
+  const lastToast = useRef({ href: "", at: 0 });
+  const setToast = useCallback((t: Toast | null) => {
+    if (t) {
+      const now = Date.now();
+      if (lastToast.current.href === t.href && now - lastToast.current.at < 15000) return;
+      lastToast.current = { href: t.href, at: now };
+    }
+    showToast(t);
+  }, []);
   const [supabase] = useState(createClient);
   const pathname = usePathname();
   const router = useRouter();
@@ -61,8 +102,39 @@ export function UnreadWatcher({ account, initialUnread }: { account: Account; in
 
   useEffect(() => {
     unreadStore.set(initialUnread);
+    notifStore.set(initialNotifications);
     accountStore.set(account);
-  }, [account, initialUnread]);
+  }, [account, initialUnread, initialNotifications]);
+
+  // Notification center: recount on every page (opening /notifications marks them read)
+  // and show a toast when one arrives while the site is open.
+  useEffect(() => {
+    let alive = true;
+    const recount = async () => {
+      const { data, error } = await supabase.rpc("my_unread_notifications");
+      if (alive && !error && typeof data === "number") notifStore.set(data);
+    };
+    const t = setTimeout(recount, 800);
+    const channel = supabase
+      .channel("header-notifications")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${me}` },
+        (payload) => {
+          void recount();
+          const n = payload.new as { title: string; body: string | null; href: string };
+          if (!document.hidden && pathRef.current !== "/notifications") {
+            setToast({ href: n.href, title: n.title, text: previewText(n.body ?? "") });
+          }
+        },
+      )
+      .subscribe();
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, pathname, me, setToast]);
 
   useEffect(() => {
     pathRef.current = pathname;
@@ -123,7 +195,7 @@ export function UnreadWatcher({ account, initialUnread }: { account: Account; in
       clearTimeout(t);
       void supabase.removeChannel(channel);
     };
-  }, [supabase, pathname, me, router, setUnread]);
+  }, [supabase, pathname, me, router, setUnread, setToast]);
 
   // "(2) 2car" in the tab title. Next rewrites <title> on navigation, so watch it and re-apply.
   useEffect(() => {
@@ -154,13 +226,13 @@ export function UnreadWatcher({ account, initialUnread }: { account: Account; in
     };
     sw.addEventListener("message", onMessage);
     return () => sw.removeEventListener("message", onMessage);
-  }, []);
+  }, [setToast]);
 
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 7000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [toast, setToast]);
 
   return (
     <>

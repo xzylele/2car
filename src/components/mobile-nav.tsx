@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import { signOut } from "@/app/auth/actions";
 import { hidesTabBar } from "@/lib/nav";
-import { accountStore, menuStore, unreadStore } from "@/lib/ui-store";
+import { accountStore, menuStore, notifStore, unreadStore } from "@/lib/ui-store";
 import { ACCOUNT_MENU, ADMIN_ITEM } from "./account-menu";
 import { Avatar } from "./avatar";
 import {
@@ -182,6 +182,7 @@ function MenuSheetInner() {
   const open = menuStore.use();
   const account = accountStore.use();
   const unread = unreadStore.use();
+  const notes = notifStore.use();
   const pathname = usePathname();
   const closeRef = useRef<HTMLButtonElement>(null);
   const close = () => menuStore.set(false);
@@ -306,7 +307,7 @@ function MenuSheetInner() {
               <p className="mt-5 px-4 text-xs font-semibold uppercase tracking-wide text-mu">บัญชีของฉัน</p>
               <ul className="mt-1">
                 {(account.isAdmin ? [...ACCOUNT_MENU, ADMIN_ITEM] : ACCOUNT_MENU).map((i) =>
-                  row(i.href, i.label, i.icon, "unread" in i && i.unread ? unread : 0),
+                  row(i.href, i.label, i.icon, "badge" in i && i.badge ? (i.badge === "chats" ? unread : notes) : 0),
                 )}
               </ul>
             </>

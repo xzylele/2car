@@ -29,6 +29,8 @@ export type Account = { id: string; name: string; avatarPath: string | null; isA
 
 /** Chats with unread messages (kept live by the header's unread watcher). */
 export const unreadStore = createStore(0);
+/** Unread notifications (0021_notifications.sql), kept live by the same watcher. */
+export const notifStore = createStore(0);
 /** Mobile menu sheet open or closed. */
 export const menuStore = createStore(false);
 /** Signed-in account; null when signed out, undefined while not known yet. */

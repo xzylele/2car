@@ -21,6 +21,7 @@ export async function GET() {
     read("profile", supabase.from("profiles").select("*").eq("id", me).maybeSingle()),
     read("cars", supabase.from("cars").select("*, car_images(storage_path, sort_order)").eq("seller_id", me)),
     read("contact", supabase.from("profile_contacts").select("phone, line_id, updated_at").eq("user_id", me).maybeSingle()),
+    read("notifications", supabase.from("notifications").select("kind, title, body, href, created_at, read_at").eq("user_id", me)),
     read("favorites", supabase.from("favorites").select("*").eq("user_id", me)),
     read("saved_searches", supabase.from("saved_searches").select("*").eq("user_id", me)),
     read(

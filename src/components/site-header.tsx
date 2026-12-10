@@ -9,7 +9,7 @@ import { HeartIcon, PlusIcon, SearchIcon } from "./icons";
 import { MainNav } from "./main-nav";
 import { HideOn, MenuButton } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
-import { AccountSetter, MessagesLink, UnreadWatcher } from "./unread-watcher";
+import { AccountSetter, MessagesLink, NotificationsLink, UnreadWatcher } from "./unread-watcher";
 
 export function Logo() {
   return (
@@ -63,7 +63,7 @@ export function SiteHeader() {
       </HeaderShell>
       {/* Phones: a search box under the header, except on pages that have their own search or form
           (listed here, or marked with data-own-search, like the 404 page). */}
-      <HideOn paths={["/", "/cars*", "/messages*", "/sell*", "/my*", "/admin*", "/login", "/auth*"]}>
+      <HideOn paths={["/", "/cars*", "/messages*", "/notifications", "/sell*", "/my*", "/admin*", "/login", "/auth*"]}>
         <Form action="/cars" role="search" className="px-4 pb-1 pt-3 md:hidden [body:has([data-own-search])_&]:hidden">
           <label className="flex h-12 items-center gap-2.5 rounded-full border border-ln bg-sf px-4 text-mu focus-within:border-ac">
             <SearchIcon className="size-5 shrink-0" />
@@ -99,23 +99,26 @@ async function AccountLinks() {
       </>
     );
   }
-  const [{ data: profile }, unreadRes] = await Promise.all([
+  const [{ data: profile }, unreadRes, notifRes] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.rpc("my_unread_chats"),
+    supabase.rpc("my_unread_notifications"),
   ]);
   const unread = typeof unreadRes.data === "number" ? unreadRes.data : 0;
+  const notifications = typeof notifRes.data === "number" ? notifRes.data : 0;
   const name = profile?.display_name?.trim() || user.email || "?";
   const avatarPath = (profile?.avatar_path as string | null | undefined) ?? null;
   const account = { id: user.id, name, avatarPath, isAdmin: profile?.role === "admin" };
 
   return (
     <>
-      <UnreadWatcher account={account} initialUnread={unread} />
+      <UnreadWatcher account={account} initialUnread={unread} initialNotifications={notifications} />
       {/* Desktop: icon shortcuts + account dropdown */}
       <div className="hidden items-center gap-2 lg:flex">
         <Link href="/my/favorites" title="รถที่ชอบ" aria-label="รถที่ชอบ" className={iconBtn}>
           <HeartIcon className="size-5" />
         </Link>
+        <NotificationsLink initialUnread={notifications} className={iconBtn} />
         <MessagesLink initialUnread={unread} className={iconBtn} />
         <AccountMenu account={account} />
       </div>
@@ -128,6 +131,10 @@ async function AccountLinks() {
       >
         <HeartIcon className="size-[22px]" />
       </Link>
+      <NotificationsLink
+        initialUnread={notifications}
+        className="btn inline-flex size-11 items-center justify-center rounded-full text-tx hover:text-ac2 lg:hidden dark:hover:text-ac"
+      />
       <Link
         href="/my/profile"
         title={`${name} · แก้ไขโปรไฟล์`}
