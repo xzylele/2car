@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type CarStatus, statusLabel } from "@/lib/cars";
 import { carImageUrl } from "@/lib/supabase/env";
-import { hideCar } from "./actions";
+import { featureCar, hideCar, unfeatureCar } from "./actions";
 import { ActionButton } from "./ui";
 
 export const HIDE_REASONS = [
@@ -22,6 +22,8 @@ export type AdminCar = {
   status: CarStatus;
   hidden_at: string | null;
   hidden_reason: string | null;
+  featured?: boolean;
+  featured_until?: string | null;
   created_at: string;
   seller_id: string;
   brands: { name: string } | null;
@@ -30,7 +32,7 @@ export type AdminCar = {
 };
 
 export const ADMIN_CAR_SELECT =
-  "id, model, sub_model, year, price, status, hidden_at, hidden_reason, created_at, seller_id, brands(name), car_images(storage_path, sort_order), seller:profiles!cars_seller_id_fkey(display_name, banned_at)";
+  "id, model, sub_model, year, price, status, hidden_at, hidden_reason, featured, featured_until, created_at, seller_id, brands(name), car_images(storage_path, sort_order), seller:profiles!cars_seller_id_fkey(display_name, banned_at)";
 
 export function adminCarTitle(c: AdminCar) {
   return [c.brands?.name, c.model, c.sub_model, c.year].filter(Boolean).join(" ");
@@ -50,6 +52,9 @@ export function CarBadges({ car }: { car: AdminCar }) {
     <span className="flex flex-wrap gap-1.5">
       <Badge>{statusLabel[car.status]}</Badge>
       {car.hidden_at && <Badge tone="danger">ซ่อนอยู่ · {car.hidden_reason}</Badge>}
+      {car.featured && car.featured_until && (
+        <Badge tone="accent">ประกาศเด่นถึง {dateTime.format(new Date(car.featured_until))}</Badge>
+      )}
       {car.seller?.banned_at && <Badge tone="danger">ผู้ขายถูกระงับ</Badge>}
     </span>
   );
@@ -86,6 +91,37 @@ export function HideCarForm({ carId }: { carId: string }) {
         ))}
       </select>
       <ActionButton tone="danger">ซ่อนประกาศ</ActionButton>
+    </form>
+  );
+}
+
+const FEATURE_DAYS = [7, 14, 30];
+
+// Feature a live listing for 7 / 14 / 30 days, or stop featuring it.
+export function FeatureCarForm({ car }: { car: AdminCar }) {
+  if (car.featured) {
+    return (
+      <form action={unfeatureCar.bind(null, car.id)}>
+        <ActionButton>เลิกประกาศเด่น</ActionButton>
+      </form>
+    );
+  }
+  if (car.hidden_at || (car.status !== "active" && car.status !== "reserved")) return null;
+  return (
+    <form action={featureCar.bind(null, car.id)} className="flex items-center gap-1.5">
+      <select
+        name="days"
+        aria-label="ระยะเวลาประกาศเด่น"
+        defaultValue="7"
+        className="rounded-full border-[1.5px] border-ln bg-card px-3 py-1.5 text-xs text-tx focus:border-ac focus:outline-none"
+      >
+        {FEATURE_DAYS.map((d) => (
+          <option key={d} value={d}>
+            {d} วัน
+          </option>
+        ))}
+      </select>
+      <ActionButton tone="accent">ตั้งเป็นประกาศเด่น</ActionButton>
     </form>
   );
 }

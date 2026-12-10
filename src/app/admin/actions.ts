@@ -27,6 +27,28 @@ export async function hideCar(carId: string, form?: FormData) {
   refresh();
 }
 
+// Featured listings (0022_featured.sql): badge, first in search, "รถแนะนำ" on the home page.
+const FEATURE_DAYS = [7, 14, 30]; // same choices as FeatureCarForm in parts.tsx
+
+export async function featureCar(carId: string, form?: FormData) {
+  if (!isId(carId)) return;
+  const { supabase } = await requireAdmin();
+  const days = Number(form?.get("days"));
+  if (!FEATURE_DAYS.includes(days)) return;
+  const until = new Date(Date.now() + days * 24 * 3600_000).toISOString();
+  const { error } = await supabase.from("cars").update({ featured_until: until }).eq("id", carId);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
+export async function unfeatureCar(carId: string) {
+  if (!isId(carId)) return;
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from("cars").update({ featured_until: null }).eq("id", carId);
+  if (error) throw new Error(error.message);
+  refresh();
+}
+
 export async function unhideCar(carId: string) {
   if (!isId(carId)) return;
   const { supabase } = await requireAdmin();

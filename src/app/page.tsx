@@ -23,6 +23,10 @@ export default function Home() {
         <BrandStrip />
       </Suspense>
 
+      <Suspense fallback={null}>
+        <FeaturedCars />
+      </Suspense>
+
       <section className="mx-auto max-w-6xl px-4 pt-14">
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
@@ -168,6 +172,28 @@ async function HomeSearch() {
 }
 
 async function LatestCars() {
-  const { cars } = await listCars({ sort: "latest" }, 8);
+  const { cars } = await listCars({ sort: "latest", plainLatest: true }, 8);
   return <CarGrid cars={cars} emptyHome />;
+}
+
+/** "รถแนะนำ": listings an admin featured (0022_featured.sql); nothing at all when there are none. */
+async function FeaturedCars() {
+  const { cars, total } = await listCars({ featuredOnly: true, sort: "latest" }, 4);
+  if (cars.length === 0) return null;
+  return (
+    <section className="mx-auto max-w-6xl px-4 pt-14">
+      <div className="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-ac2">คัดมาให้</p>
+          <h2 className="text-2xl font-bold text-tx sm:text-3xl">รถแนะนำ</h2>
+        </div>
+        {total > cars.length && (
+          <Link href="/cars" className="btn shrink-0 rounded-full border-[1.5px] border-ln px-4 py-2 text-sm font-semibold text-tx hover:border-ac">
+            ดูทั้งหมด →
+          </Link>
+        )}
+      </div>
+      <CarGrid cars={cars} />
+    </section>
+  );
 }

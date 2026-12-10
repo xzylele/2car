@@ -10,6 +10,7 @@ import {
   CarBadges,
   CarThumb,
   Empty,
+  FeatureCarForm,
   HideCarForm,
   SellerLink,
   adminCarTitle,
@@ -131,6 +132,7 @@ async function CarList({ searchParams }: { searchParams: PageProps<"/admin/cars"
               ) : (
                 <HideCarForm carId={car.id} />
               )}
+              <FeatureCarForm car={car} />
               <form action={deleteCarAsAdmin.bind(null, car.id)}>
                 <ActionButton tone="danger" confirmText={`ลบประกาศ "${adminCarTitle(car)}" และรูปทั้งหมดถาวร? ย้อนกลับไม่ได้`}>
                   ลบถาวร

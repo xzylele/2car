@@ -26,7 +26,11 @@ export function CarCard({ car }: { car: Car }) {
   };
 
   return (
-    <div className="lift group relative flex flex-col overflow-hidden rounded-3xl border border-ln bg-card">
+    <div
+      className={`lift group relative flex flex-col overflow-hidden rounded-3xl border bg-card ${
+        car.featured ? "border-ac/70 ring-1 ring-ac/40" : "border-ln"
+      }`}
+    >
       <div className="absolute right-3 top-3 z-10">
         <FavoriteButton carId={car.id} />
       </div>
@@ -50,6 +54,14 @@ export function CarCard({ car }: { car: Car }) {
             <div className="flex h-full items-center justify-center text-sm text-mu">ไม่มีรูป</div>
           )}
           <div className="absolute left-3 top-3 flex flex-wrap gap-1 pr-14">
+            {car.featured && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-ac px-2.5 py-0.5 text-xs font-semibold text-on shadow-sm">
+                <svg viewBox="0 0 24 24" className="size-3" fill="currentColor" aria-hidden>
+                  <path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8L12 2.8Z" />
+                </svg>
+                ประกาศเด่น
+              </span>
+            )}
             {car.market === "good" && (
               <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white">
                 ราคาดีกว่าตลาด
